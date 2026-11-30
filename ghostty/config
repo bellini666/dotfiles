@@ -18,17 +18,7 @@ window-colorspace = "display-p3"
 
 shell-integration = zsh
 
-keybind = alt+right=unbind
-keybind = alt+left=unbind
-# CSI-u for ctrl+alt+k: macOS terminals never forward cmd, so herdr binds this chord instead
-keybind = cmd+k=text:\x1b[107;7u
-
 shell-integration-features = ssh-terminfo,ssh-env,cursor,sudo,title
 
 auto-update = check
 auto-update-channel = stable
-
-# >>> herdr-radar font block
-font-codepoint-map = U+E1A0-U+E1BA=Herdr Agent Icons Max
-font-codepoint-map = U+E1C0-U+E1C5=Herdr Agent Icons Max
-# <<< herdr-radar font block

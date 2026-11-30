@@ -128,7 +128,7 @@ Sessions run inside `agent-safehouse`, a deny-by-default macOS seatbelt profile.
 - Read/write: the working directory, tool caches and state covered by safehouse profiles, and `~/dev/_tmp`
 - Read-only: `~/dev`, `~/Downloads`, `~/.dotfiles`, `/opt/homebrew`, git config, `~/.npmrc`
 - Denied: `~/.aws`, `~/.kube`, `~/.config/aws-sso`, other cloud and secret stores, `aws-sso`, and writes to anything that later runs on the host (mise tools and config, `~/.cargo/bin`, docker CLI config)
-- Enabled: ssh through the agent socket (private keys under `~/.ssh` stay unreadable), docker, playwright-chrome, shell init, herdr, POSIX semaphores and shared memory
+- Enabled: ssh through the agent socket (private keys under `~/.ssh` stay unreadable), docker, playwright-chrome, shell init, POSIX semaphores and shared memory
 - Environment: only safehouse's sanitized list plus `SAFEHOUSE_ENV_PASS`
 - A session opened on `~` has read/write on all of `$HOME` and skips `deny.sb`
 - Debugging is opt-in per session: `SAFE_ENABLE=lldb claude` or `SAFE_ENABLE=process-control claude`

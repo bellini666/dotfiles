@@ -71,7 +71,7 @@ function _existing_paths() {
 SAFEHOUSE_ADD_DIRS="$(_existing_paths \
   "${HOME}/.cache/prek" "${HOME}/.cache/ty" "${HOME}/.cache/pnpm" "${HOME}/.cache/helm" \
   "${HOME}/.cache/huggingface" "${HOME}/.cache/rtk-hook-version-ok" \
-  "${HOME}/Library/Application Support/rtk" "${HOME}/.local/state/herdr" \
+  "${HOME}/Library/Application Support/rtk" \
   "${HOME}/.wakatime" "${HOME}/.wakatime.cfg" "${HOME}/dev/_tmp")"
 export SAFEHOUSE_ADD_DIRS
 SAFEHOUSE_ADD_DIRS_RO="$(_existing_paths \
@@ -86,12 +86,11 @@ SAFEHOUSE_ENV_PASS+=",DOTFILES_DIR,GIT_SSH,GIT_EDITOR,RIPGREP_CONFIG_PATH,LESS,P
 SAFEHOUSE_ENV_PASS+=",GOPATH,GOBIN,GOROOT,CARGO_HOME,RUSTUP_HOME,RUSTUP_TOOLCHAIN"
 SAFEHOUSE_ENV_PASS+=",DENO_INSTALL_ROOT,PERL_LOCAL_LIB_ROOT,COREPACK_ENABLE_AUTO_PIN"
 SAFEHOUSE_ENV_PASS+=",XDG_DATA_DIRS,TERMINFO,GHOSTTY_RESOURCES_DIR,SENTRY_ACCESS_TOKEN,SENTRY_HOST"
-SAFEHOUSE_ENV_PASS+=",HERDR_ENV,HERDR_PANE_ID,HERDR_SOCKET_PATH"
 # Project mise configs extend these with templates that fail on an undefined var.
 SAFEHOUSE_ENV_PASS+=",SAFEHOUSE_ADD_DIRS,SAFEHOUSE_ADD_DIRS_RO,SAFEHOUSE_ENV_PASS"
 export SAFEHOUSE_ENV_PASS
 
-SAFEHOUSE_ENABLE="docker,playwright-chrome,ssh,shell-init,herdr"
+SAFEHOUSE_ENABLE="docker,playwright-chrome,ssh,shell-init"
 
 if [ "$(uname -s)" = "Darwin" ]; then
   function safe() {

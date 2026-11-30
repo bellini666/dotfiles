@@ -24,7 +24,6 @@ g = "jump"
 s = "bookmark"
 d = "deletemark"
 p = "showmarks"
-code = "herdr"
 review = "tuicr"
 pre-commit = "prek"
 
@@ -42,7 +41,6 @@ biome = 'latest'
 copier = 'latest'
 doctl = 'latest'
 helm = 'latest'
-herdr = 'latest'
 jactionlint = 'latest'
 k9s = 'latest'
 kubeseal = 'latest'

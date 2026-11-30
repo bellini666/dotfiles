@@ -11,8 +11,6 @@
 "~/.config/opencode/skills" = "agents/skills"
 "~/.agents/plugins/marketplace.json" = "agents/marketplace.json"
 "~/.config/ghostty" = "ghostty"
-"~/.config/herdr/config.toml/shared" = { source = "herdr/config.toml", merge = true }
-"~/.config/herdr-auto-title/config.env" = "herdr/auto-title.env"
 "~/.gitattributes" = "git/gitattributes"
 "~/.gitconfig" = "git/gitconfig"
 "~/.gitignore" = "git/gitignore"
@@ -68,10 +66,6 @@ description = "Configure agents and the tools that integrate with them"
 depends = ["agents:plugins"]
 run = """
 rtk init -g --hook-only --auto-patch
-herdr integration install claude
-herdr plugin install hhdebb/herdr-radar -y
-herdr plugin install jeffarese/herdr-bar -y
-herdr plugin install kryptamine/herdr-auto-title -y
 """
 
 [tasks."agents:plugins"]
