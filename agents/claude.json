@@ -31,7 +31,7 @@
     "wakatime": {
       "source": {
         "source": "git",
-        "repo": "wakatime/claude-code-wakatime"
+        "url": "https://github.com/wakatime/claude-code-wakatime.git"
       },
       "autoUpdate": true
     },
