@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Cheap read-only sweep of many files, a directory tree, or a long log. Use when a question needs broad reading and only the conclusion matters. Use proactively.
+description: Cheap read-only sweep of many files, a directory tree, or a long log. Use when a question needs broad reading and only the conclusion matters.
 model: haiku
 tools: Read, Grep, Glob, Bash
 ---

@@ -1,6 +1,6 @@
 ---
 name: selfreview
-description: Use when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work", and proactively before committing any non-trivial diff. Runs a correctness pass (the built-in code-review skill) alongside blast-radius and deletions reviewers over the branch diff, and verifies findings before fixing.
+description: Use when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work". Runs a correctness pass (the built-in code-review skill) alongside blast-radius and deletions reviewers over the branch diff, and verifies findings before fixing.
 ---
 
 # Self Review

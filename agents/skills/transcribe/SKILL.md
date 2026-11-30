@@ -1,6 +1,6 @@
 ---
 name: transcribe
-description: Use when the user asks to transcribe an audio or video file, "what does this audio say", "transcribe this voice message", "get the text from this recording", asks for subtitles or an SRT/VTT file, or attaches an audio file and wants its contents.
+description: Use when the user wants the words from an audio or video file, such as a transcript, the contents of a voice message, or SRT/VTT subtitles.
 ---
 
 # Transcribe Audio

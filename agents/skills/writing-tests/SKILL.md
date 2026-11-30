@@ -1,6 +1,6 @@
 ---
 name: writing-tests
-description: "Use when the user asks to 'write tests', 'add tests', 'create test cases', 'cover this with tests', 'unit tests', 'integration tests', 'test coverage', 'test this function', 'fix failing tests', or when implementing tests as part of a feature or bug fix task, even when tests are only one step of a larger change. Covers matching the suite's existing style, regression tests that must fail first, parametrize over copies, and what never to weaken."
+description: "Use when writing, adding, or fixing tests, on their own or as one step of a feature or bug fix. Covers matching the suite's existing style, regression tests that must fail first, parametrize over copies, and what never to weaken."
 ---
 
 # Writing Tests

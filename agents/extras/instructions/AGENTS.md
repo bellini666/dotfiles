@@ -30,7 +30,7 @@ These instructions take precedence over the agent's default behaviors and over a
 
 ## Plan & Approval
 
-- For any non-trivial change, propose the minimal plan first, then wait. Do not stack multiple "while I'm here" edits.
+- For any non-trivial change, propose a plan for the smallest complete change first, then wait. Do not stack multiple "while I'm here" edits.
 - For stateful logic, the plan lists invariants and failure scenarios: transitions, re-initialization, retries, concurrency, overwriting existing data.
 - Before any fix, state the root cause in one sentence with a code reference. Reject your own first patch if it masks symptoms (try/except, narrow checks, refactors that hide the bug).
 
@@ -39,7 +39,7 @@ These instructions take precedence over the agent's default behaviors and over a
 - Don't state a root cause, a field or method's existence, or an external API's behavior as fact without code, logs, a query result, an API response, or a failing reproduction behind it. Unproven means it's labelled "hypothesis, unverified".
 - Don't claim an environment limitation ("tests can't run here", "that file is read-only") without running the command and pasting the actual error.
 - While investigating, don't run anything that destroys the evidence: reinstalls, cache wipes, `--force` anything. Capture the current state first.
-- If an earlier claim turns out wrong, say so before continuing.
+- If an earlier claim turns out wrong in a way that changes the code, conclusion or a decision, say so plainly before continuing.
 
 ## Code Style
 
@@ -55,7 +55,7 @@ These instructions take precedence over the agent's default behaviors and over a
 Applies to comments, docstrings, commit bodies, PR/MR descriptions, review replies, changelogs, READMEs, and docs.
 
 - Describe the current state only. Never the old behavior, what was avoided, what was preserved, or what the change does not do.
-- Bullets over paragraphs. A PR/MR description is one line per behavior change, no test evidence, no section templates under ~200 lines. If the diff shows it, leave it out.
+- Bullets over paragraphs. A PR/MR description is one line per behavior change, no test evidence. Fill in the repo's MR template when one exists; otherwise no section headers under ~200 lines. If the diff shows it, leave it out.
 - Plain words. If you can't say it simply, you don't understand it yet; say that instead of padding.
 - No em dashes. The `humanizer` skill has the banned word list, and a hook rejects text containing them.
 - Run the `humanizer` skill before posting any of the above.
@@ -88,7 +88,7 @@ The `writing-tests` skill holds the full guidance. Always in force:
 - Tests are the spec: a failing test means the code is wrong, unless the tested code is being refactored. main/master is always green, so a failure after your change is yours to trace.
 - Never weaken assertions, bump expected query counts, or make required fields Optional to silence errors. Fix the code or the test setup.
 - A regression test must be seen failing before the fix exists: write it first, or revert the fix and re-run. Feature tests don't need this.
-- Test imports go at module level, except for a circular import, an optional dependency, or a side-effecting import.
+- Test imports go at module level, except when testing an import error or lazy import, or for a circular import, an optional dependency, or a side-effecting import.
 
 ## Approach
 
@@ -142,7 +142,3 @@ When a task needs a path outside that set, say so up front and hand over the exa
 - Run the tests covering the changed code. Never run full suites or E2E locally unless the repo requires it before pushing or I ask. After a rebase or small follow-up fix, push and watch CI.
 - Verify only task-related files changed (`git diff --name-only`), and re-read your diff before reporting done.
 - Before committing, run `prek run --files <changed files>` if config exists. For CI failures, read the actual CI config, and watch for ANSI color code differences between local and CI test output.
-
-## Compaction
-
-When compacting context, re-read this file and preserve these rules in the summary.
