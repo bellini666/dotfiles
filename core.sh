@@ -181,11 +181,6 @@ if [ -d "${HOME}/.rd/bin/" ]; then
   export PATH=${HOME}/.rd/bin/:${PATH}
 fi
 
-if [ -f "${HOME}/.secret_env.sh" ]; then
-  # shellcheck disable=1091
-  source "${HOME}/.secret_env.sh"
-fi
-
 export EDITOR=nvim
 export GIT_SSH=ssh
 
