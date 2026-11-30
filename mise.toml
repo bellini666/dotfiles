@@ -25,33 +25,20 @@
 
 [bootstrap.packages]
 antidote = { names = { apt = "zsh-antidote" } }
-bat = "latest"
 btop = "latest"
 cpanminus = "latest"
 curl = "latest"
-docker-compose = "latest"
-eza = "latest"
-fzf = "latest"
 gh = "latest"
 git = "latest"
 htop = "latest"
-jq = "latest"
-lazygit = "latest"
 libffi = { names = { apt = "libffi-dev" } }
 libtool = { names = { apt = "libtool-bin" } }
 ninja = { names = { apt = "ninja-build" } }
 "openssl@3" = { names = { apt = "libssl-dev" } }
 pgcli = "latest"
 pipx = "latest"
-readline = { names = { apt = "libreadline-dev" } }
-ripgrep = "latest"
-sd = "latest"
-shellcheck = "latest"
-shfmt = "latest"
-starship = "latest"
 universal-ctags = "latest"
 xz = { names = { apt = "xz-utils" } }
-yq = "latest"
 zlib = { names = { apt = "zlib1g-dev" } }
 zsh = "latest"
 
@@ -64,9 +51,6 @@ zsh -i -c "antidote update -b"
 [tasks.bootstrap]
 description = "Configure agents and the tools that integrate with them"
 depends = ["agents:plugins"]
-run = """
-rtk init -g --hook-only --auto-patch
-"""
 
 [tasks."agents:plugins"]
 description = "Refresh the shared Codex plugin and its hook trust"

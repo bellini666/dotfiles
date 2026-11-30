@@ -5,8 +5,7 @@ function bootstrap() { (
   cd "${DOTFILES_DIR}" || exit 1
   git pull origin master || true
   mise self-update -y || true
-  # mise evaluates third-party tap casks with the first ruby on PATH and needs >= 3; macOS ships 2.6.
-  PATH="/opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin:${PATH}" mise bootstrap --yes --force-dotfiles --update --upgrade "${@}"
+  mise bootstrap --yes --force-dotfiles --update --upgrade "${@}"
 ); }
 
 function vi() {

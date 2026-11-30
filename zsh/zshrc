@@ -12,6 +12,11 @@ setopt HIST_FIND_NO_DUPS
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
 
+# Before antidote: plugins such as zsh-eza look for mise-installed tools at load time.
+if command -v mise &>/dev/null; then
+  eval "$(mise activate zsh)"
+fi
+
 if [ -f "/opt/homebrew/opt/antidote/share/antidote/antidote.zsh" ]; then
   antidote_dir=/opt/homebrew/opt/antidote/share/antidote
   source ${antidote_dir}/antidote.zsh
@@ -39,10 +44,6 @@ if [[ "${antidote_dir}" != "" ]]; then
   fi
 
   source ${zsh_plugins}.zsh
-fi
-
-if command -v mise &>/dev/null; then
-  eval "$(mise activate zsh)"
 fi
 
 if command -v fzf &>/dev/null; then

@@ -3,13 +3,8 @@
 "apt:fonts-open-sans" = "latest"
 "apt:fonts-wine" = "latest"
 "apt:git-delta" = "latest"
-"apt:kubectl" = "latest"
 "apt:kubetail" = "latest"
-"apt:libbz2-dev" = "latest"
-"apt:liblzma-dev" = "latest"
-"apt:libncurses-dev" = "latest"
 "apt:libsox-fmt-mp3" = "latest"
-"apt:libsqlite3-dev" = "latest"
 "apt:libxml2-dev" = "latest"
 "apt:libxmlsec1-dev" = "latest"
 "apt:locales" = "latest"
@@ -17,7 +12,6 @@
 "apt:python3-dev" = "latest"
 "apt:python3-pip" = "latest"
 "apt:python3-pynvim" = "latest"
-"apt:tk-dev" = "latest"
 "apt:wamerican" = "latest"
 "apt:wbrazilian" = "latest"
 
@@ -31,7 +25,6 @@ fi
 
 sudo apt update --list-cleanup
 sudo apt dist-upgrade --purge
-sudo apt build-dep python3
 sudo flatpak update || true
 sudo flatpak uninstall --unused || true
 '''
