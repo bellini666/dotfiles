@@ -3,7 +3,6 @@
 .git
 .jj
 .mise.local.toml
-.opencode
 .ropeproject
 .venv
 CLAUDE.local.md

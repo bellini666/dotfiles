@@ -132,14 +132,6 @@ function claude() {
   safe claude --permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}" "${@}"
 }
 
-function opencode() {
-  # Safehouse can't match opencode's profile through `npx opencode-ai`.
-  SAFEHOUSE_ADD_DIRS="${SAFEHOUSE_ADD_DIRS}:$(_existing_paths \
-    "${HOME}/.config/opencode" "${HOME}/.local/share/opencode" \
-    "${HOME}/.cache/opencode" "${HOME}/.opencode")" \
-    safe npx opencode-ai@latest "${@}"
-}
-
 function codex() {
   safe codex --ask-for-approval never --sandbox danger-full-access "${@}"
 }

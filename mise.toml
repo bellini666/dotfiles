@@ -4,7 +4,6 @@
 "~/.config/skillshare/config.yaml" = "agents/skillshare.yaml"
 "~/.claude/settings.json/shared" = { source = "agents/claude.json", merge = true }
 "~/.claude/plugins/claude-hud/config.json" = { source = "agents/claude-hud.json", mode = "copy" }
-"~/.config/opencode/opencode.json" = "agents/opencode.json"
 "~/.codex/config.toml/shared" = { source = "agents/codex.toml", merge = true }
 "~/.config/ghostty" = "ghostty"
 "~/.config/rex" = "rex"

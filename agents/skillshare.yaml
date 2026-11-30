@@ -16,9 +16,6 @@ targets:
   codex:
     skills:
       path: ~/.agents/skills
-  opencode:
-    skills:
-      enabled: false
 extras:
   - name: instructions
     file: AGENTS.md
@@ -26,7 +23,6 @@ extras:
       - path: ~/.claude
         as: CLAUDE.md
       - path: ~/.codex
-      - path: ~/.config/opencode
 hooks:
   entries:
     guards:
