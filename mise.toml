@@ -56,8 +56,12 @@ set -eu
 skillshare upgrade --skill --force
 skillshare sync --all
 skillshare hooks sync --trust -g
-rex skill setup
-CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
+if command -v rex >/dev/null; then
+  rex skill setup
+  if [ -d "$HOME/dev/sc/.claude" ]; then
+    CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
+  fi
+fi
 skillshare sync plugins --no-tui -g
 skillshare plugin update --all --no-tui -g
 '''

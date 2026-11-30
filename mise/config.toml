@@ -77,7 +77,7 @@ pnpm = 'latest'
 poetry = 'latest'
 prek = 'latest'
 ripgrep = 'latest'
-rtk = { version = "latest", postinstall = "rtk init -g --hook-only --auto-patch && rtk init -g --hook-only --auto-patch --opencode" }
+rtk = 'latest'
 ruff = 'latest'
 rust-analyzer = 'latest'
 sd = 'latest'
