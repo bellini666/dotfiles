@@ -55,10 +55,11 @@ run = '''
 set -eu
 skillshare upgrade --skill --force
 skillshare sync --all
-skillshare sync plugins --no-tui -g
-skillshare plugin update --all --no-tui -g
+skillshare hooks sync --trust -g
 rex skill setup
 CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
+skillshare sync plugins --no-tui -g
+skillshare plugin update --all --no-tui -g
 '''
 
 [tasks."agents:install"]

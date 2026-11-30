@@ -48,6 +48,7 @@ hooks:
                   - type: command
                     command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint-prose.js"
         claude-sc: *guards
+        codex: *guards
     mise-env:
       enabled: true
       bindings:
