@@ -2,6 +2,14 @@
 # skillshare verifies its installed skill byte-for-byte against upstream hashes
 exclude: ^agents/skills/skillshare/
 repos:
+  - repo: local
+    hooks:
+      # skillshare writes absolute paths when it saves its config, which breaks the other machine's $HOME
+      - id: skillshare-tilde
+        name: skillshare config uses ~ for home
+        language: system
+        files: ^agents/skillshare\.yaml$
+        entry: perl -pi -e 's#\Q$ENV{HOME}\E/#~/#g'
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

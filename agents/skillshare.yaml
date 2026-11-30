@@ -4,8 +4,6 @@ source: ~/.dotfiles/agents/skills
 agents_source: ~/.dotfiles/agents/agents
 extras_source: ~/.dotfiles/agents/extras
 mode: merge
-updates:
-  auto_check: false
 targets:
   claude:
     skills:
@@ -23,49 +21,16 @@ extras:
       - path: ~/.claude
         as: CLAUDE.md
       - path: ~/.codex
-hooks:
-  entries:
-    guards:
-      enabled: true
-      bindings:
-        claude: &guards
-          events:
-            PreToolUse:
-              - matcher: Bash
-                hooks:
-                  - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/block-dangerous-commands.js"
-              - matcher: ^(Read|Edit|Write|Bash|Grep|apply_patch)$
-                hooks:
-                  - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/protect-secrets.js"
-              - matcher: ^(Edit|Write|MultiEdit|Bash|apply_patch)$
-                hooks:
-                  - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint-prose.js"
-        claude-sc: *guards
-        codex: *guards
-    mise-env:
-      enabled: true
-      bindings:
-        claude: &mise-env
-          events:
-            SessionStart:
-              - hooks:
-                  - type: command
-                    command: '[ -n "$CLAUDE_ENV_FILE" ] && echo ''eval "$(mise hook-env -q -s zsh)"'' >> "$CLAUDE_ENV_FILE"; true'
-        claude-sc: *mise-env
-    rtk:
-      enabled: true
-      bindings:
-        claude: &rtk
-          events:
-            PreToolUse:
-              - matcher: Bash
-                hooks:
-                  - type: command
-                    command: rtk hook claude
-        claude-sc: *rtk
+      - path: ~/dev/sc/.claude
+        mode: import
+        as: CLAUDE.md
+mcp:
+  servers:
+    beeper:
+      url: http://127.0.0.1:23373/v0/mcp
+      targets:
+        - claude
+        - codex
 plugins:
   version: 2
   packages:
@@ -113,3 +78,48 @@ plugins:
         claude-sc:
           source: https://github.com/datadog-labs/pup.git
           plugin: pup
+hooks:
+  entries:
+    guards:
+      enabled: true
+      bindings:
+        claude: &guards
+          events:
+            PreToolUse:
+              - matcher: Bash
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/block-dangerous-commands.js"
+              - matcher: ^(Read|Edit|Write|Bash|Grep|apply_patch)$
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/protect-secrets.js"
+              - matcher: ^(Edit|Write|MultiEdit|Bash|apply_patch)$
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint-prose.js"
+        claude-sc: *guards
+        codex: *guards
+    mise-env:
+      enabled: true
+      bindings:
+        claude: &mise-env
+          events:
+            SessionStart:
+              - hooks:
+                  - type: command
+                    command: '[ -n "$CLAUDE_ENV_FILE" ] && echo ''eval "$(mise hook-env -q -s zsh)"'' >> "$CLAUDE_ENV_FILE"; true'
+        claude-sc: *mise-env
+    rtk:
+      enabled: true
+      bindings:
+        claude: &rtk
+          events:
+            PreToolUse:
+              - matcher: Bash
+                hooks:
+                  - type: command
+                    command: rtk hook claude
+        claude-sc: *rtk
+updates:
+  auto_check: false
