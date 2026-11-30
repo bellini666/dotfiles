@@ -31,4 +31,11 @@ for (const text of ['The worker must read that again from disk.', 'That distinct
 }
 assert.deepStrictEqual(ids('Do you want me to take this over, or will you push the fix?\n', 'prose'), []);
 assert.deepStrictEqual(ids("The bot replied 'Would you like me to retry?' instead of retrying.\n", 'prose'), []);
+assert.deepStrictEqual(ids('The hard part is invalidation.\n', 'prose'), ['staged-part']);
+assert.deepStrictEqual(ids('The part that matters is the lockfile.\n', 'commit'), ['staged-part']);
+assert.deepStrictEqual(ids('The new part is uploaded before the manifest.\n', 'prose'), []);
+assert.deepStrictEqual(ids('The hard part of the disk failed.\n', 'prose'), []);
+assert.deepStrictEqual(ids('Anything unconfirmed is flagged rather than guessed.\n', 'prose'), ['about-the-document']);
+assert.deepStrictEqual(ids('This section is organized by owner.\n', 'prose'), ['about-the-document']);
+assert.deepStrictEqual(ids('The queue is organized by priority.\n', 'prose'), []);
 console.log('ok');

@@ -2,6 +2,8 @@
 
 The full pattern catalog with before/after examples. SKILL.md keeps the hard rules and artifact templates; consult this file when more context, more examples, or more watch-words are needed. Each "After" uses only facts from its "Before"; where the rewrite needs a detail the source lacks, it cuts the claim.
 
+A pattern marked _Weak alone_ is a habit careful human writers also have. Act on it only when another tell appears in the same passage. Every other pattern justifies an edit on one sighting.
+
 ## Contents
 
 - Content patterns (1-6): significance inflation, notability boasting, superficial -ing analyses, promotional language, vague attributions, "challenges and future prospects"
@@ -11,7 +13,7 @@ The full pattern catalog with before/after examples. SKILL.md keeps the hard rul
 - Filler and hedging (23-30): filler and jargon, hedging, generic conclusions, hyphenated pairs, authority tropes, signposting, fragmented headers, verbose PR/commit text
 - Voice and agency (31-34): false agency, narrator-from-a-distance, telling instead of showing, performative emphasis
 - Engineering prose (35-36): writing about the previous version, fancy register
-- Staging and reader (37-40): one-line closers, re-explaining what the reader knows, arguing with no one, vague association
+- Staging and reader (37-43): one-line closers, re-explaining what the reader knows, arguing with no one, vague association, "the part" staging, sayings that sound deep, writing about the document
 
 **Scope note:** Wikipedia's "Signs of AI writing" page also documents Wikipedia-platform-specific patterns (markup, citations, AFC drafts, wikilawyering, talk-page artifacts). Those are intentionally omitted here because they do not apply to general prose, PRs, MRs, changelogs, or technical documentation. Do not try to "complete" the list with those.
 
@@ -239,7 +241,7 @@ Two distinct sub-patterns Wikipedia documents separately.
 
 ### 13. Passive Voice and Subjectless Fragments
 
-**Problem:** LLMs often hide the actor or drop the subject entirely with lines like "No configuration file needed" or "The results are preserved automatically." Rewrite these when active voice makes the sentence clearer and more direct.
+**Problem:** LLMs often hide the actor or drop the subject entirely with lines like "No configuration file needed" or "The results are preserved automatically." Rewrite these when active voice makes the sentence clearer and more direct. _Weak alone._
 
 **Before:**
 
@@ -333,7 +335,7 @@ A heading written for effect names nothing, so rename it for what the section ho
 
 ### 19. Curly Quotation Marks
 
-**Problem:** ChatGPT and word processors emit curly quotes (“...”, ‘...’) where the writer types straight ones ("...", '...'). A mix inside one document is the tell; consistently curly text from Word or Docs is not.
+**Problem:** ChatGPT and word processors emit curly quotes (“...”, ‘...’) where the writer types straight ones ("...", '...'). A mix inside one document is the tell; consistently curly text from Word or Docs is not. _Weak alone._
 
 **Before:**
 
@@ -432,7 +434,7 @@ A heading written for effect names nothing, so rename it for what the section ho
 
 ### 24. Excessive Hedging
 
-**Problem:** Over-qualifying statements.
+**Problem:** Qualifiers stacked until every claim sounds uncertain, usually to soften an earlier overstatement rather than to report real doubt. Keep a qualifier when the source supports it and the meaning needs it, and keep scope statements and real corrections. A single _perhaps_ or _tends to_ is a human habit. _Weak alone._
 
 **Before:**
 
@@ -458,7 +460,7 @@ A heading written for effect names nothing, so rename it for what the section ho
 
 **Watch words:** third-party, cross-functional, client-facing, data-driven, decision-making, well-known, high-quality, real-time, long-term, end-to-end
 
-**Problem:** AI stacks hyphenated compound modifiers, several per sentence, until the prose reads like a job posting. The hyphens themselves are correct English; never drop them. Fix the density by rephrasing or cutting the modifiers.
+**Problem:** AI stacks hyphenated compound modifiers, several per sentence, until the prose reads like a job posting. Fix the density by rephrasing or cutting the modifiers. Hyphenate a compound before the noun (`a well-documented API`) and drop the hyphen after it (`the API is well documented`). Words the dictionary always hyphenates, such as third-party and cross-functional, keep it everywhere. _Weak alone._
 
 **Before:**
 
@@ -710,3 +712,45 @@ A heading written for effect names nothing, so rename it for what the section ho
 **After:**
 
 > He founded and conducts the orchestra.
+
+### 41. "The Part" Staging
+
+**Watch words:** the hard part is, the tricky part is, the interesting part is, the key part is, the new part is that, the part that matters, the part worth
+
+**Problem:** "The part" stages a point instead of naming it, and "the part worth sharing" points at something the text never names. Name the thing, or state the claim directly. Leave a literal part alone, such as one part of a multipart upload.
+
+**Before:**
+
+> Sharing one build cache across checkouts nearly works. The hard part is invalidation. The part that matters is the lockfile: cache keys include its hash, so a changed lockfile starts a fresh cache.
+
+**After:**
+
+> The shared build cache keys on the lockfile hash, so a changed lockfile starts a fresh cache.
+
+### 42. Sayings That Sound Deep
+
+**Watch words:** the real question is, the deeper issue, the heart of the matter, X is the language of Y, the currency of, X becomes a trap, X is not a tool but a mirror
+
+**Problem:** An ordinary point is dressed as a hidden truth or an aphorism, and the dressing adds no detail. Replace the saying with the specific claim.
+
+**Before:**
+
+> Observability is the language of reliability. Without traces, the on-call engineer becomes a detective guessing which service failed.
+
+**After:**
+
+> Without traces, the on-call engineer has to guess which service failed.
+
+### 43. Writing About the Document
+
+**Watch words:** compiled from, generated from, drawn from, flagged rather than guessed, the table below compares, this section is organized by, was added to replace
+
+**Problem:** The text describes itself (how it was assembled, what it replaced, a layout the reader can already see) instead of its subject. Keep a source credit the reader can follow and a caveat that changes what the reader does; cut the account of how the writer worked. A single description of the page is _Weak alone_.
+
+**Before:**
+
+> The figures below are drawn from each vendor's published pricing; anything we could not confirm is flagged rather than guessed. The table below compares the three plans.
+
+**After:**
+
+> Prices are each vendor's published rate. Two vendors publish no price.

@@ -39,6 +39,17 @@ const RULES = [
     modes: ['prose', 'commit'],
     regex: /\b(great question|great catch|i hope this helps|let me know if|you'?re absolutely right|happy to help)\b/gi,
   },
+  {
+    id: 'staged-part',
+    modes: ['prose', 'commit'],
+    // "new" is left out: "the new part is uploaded" is literal in multipart code.
+    regex: /\bthe (?:hard|tricky|interesting|key|important|real) part (?:is|was|here is)\b|\bthe part (?:that matters|worth \w+)\b/gi,
+  },
+  {
+    id: 'about-the-document',
+    modes: ['prose'],
+    regex: /\b(?:flagged|marked) (?:rather than|instead of) guessed\b|\bthis (?:section|document|doc|page) is (?:organized|structured|ordered) by\b/gi,
+  },
 ];
 
 const COMMENT_PREFIX = /^\s*(#(?!!)|\/\/|\/\*+|\*|--|<!--|;)\s?(.*)$/;
