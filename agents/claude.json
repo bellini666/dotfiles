@@ -18,18 +18,20 @@
       "source": {
         "source": "github",
         "repo": "anthropics/skills"
-      }
+      },
+      "autoUpdate": true
     },
     "claude-hud": {
       "source": {
         "source": "github",
         "repo": "jarrodwatts/claude-hud"
-      }
+      },
+      "autoUpdate": true
     },
     "wakatime": {
       "source": {
         "source": "git",
-        "url": "https://github.com/wakatime/claude-code-wakatime.git"
+        "repo": "wakatime/claude-code-wakatime"
       },
       "autoUpdate": true
     },
