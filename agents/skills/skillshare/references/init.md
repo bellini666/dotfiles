@@ -8,23 +8,23 @@ Initialize skillshare configuration (global or project).
 
 ### Flags
 
-| Flag                            | Description                                                                                          |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `-c, --copy-from <name\|path>`  | Import skills from target/path                                                                       |
-| `--no-copy`                     | Start with empty source                                                                              |
-| `-t, --targets "claude,cursor"` | Specific targets                                                                                     |
-| `--all-targets`                 | All detected targets                                                                                 |
-| `--no-targets`                  | Skip target setup                                                                                    |
-| `--git`                         | Initialize git repo                                                                                  |
-| `--no-git`                      | Skip git init                                                                                        |
-| `-d, --discover`                | Discover new AI tools (no terminal: adds every new tool)                                             |
-| `--discover --select "a,b"`     | Non-interactive discovery                                                                            |
-| `-s, --source <path>`           | Custom source path                                                                                   |
-| `--remote <url>`                | Set git remote (implies --git); pulls a repo that has skills, repo version wins for same-name skills |
-| `--git-root <scope>`            | Git scope: `skills`, `agents`, `extras`, or `root`                                                   |
-| `--skill`                       | Install built-in skillshare skill (default)                                                          |
-| `--no-skill`                    | Skip built-in skill installation                                                                     |
-| `-n, --dry-run`                 | Preview changes                                                                                      |
+| Flag | Description |
+|------|-------------|
+| `-c, --copy-from <name\|path>` | Import skills from target/path |
+| `--no-copy` | Start with empty source |
+| `-t, --targets "claude,cursor"` | Specific targets |
+| `--all-targets` | All detected targets |
+| `--no-targets` | Skip target setup |
+| `--git` | Initialize git repo |
+| `--no-git` | Skip git init |
+| `-d, --discover` | Discover new AI tools (no terminal: adds every new tool) |
+| `--discover --select "a,b"` | Non-interactive discovery |
+| `-s, --source <path>` | Custom source path |
+| `--remote <url>` | Set git remote (implies --git); pulls a repo that has skills, repo version wins for same-name skills |
+| `--git-root <scope>` | Git scope: `skills`, `agents`, `extras`, or `root` |
+| `--skill` | Install built-in skillshare skill (default) |
+| `--no-skill` | Skip built-in skill installation |
+| `-n, --dry-run` | Preview changes |
 
 ### AI Usage (Non-Interactive)
 
@@ -59,14 +59,14 @@ Examples below use the default hidden directory.
 
 ### Flags
 
-| Flag                            | Description                                     |
-| ------------------------------- | ----------------------------------------------- |
-| `-p, --project`                 | Enable project mode                             |
-| `--visible`                     | Use `skillshare/` instead of `.skillshare/`     |
+| Flag | Description |
+|------|-------------|
+| `-p, --project` | Enable project mode |
+| `--visible` | Use `skillshare/` instead of `.skillshare/` |
 | `-t, --targets "claude,cursor"` | Specific targets (default: every detected tool) |
-| `-d, --discover`                | Discover new AI tools                           |
-| `--discover --select "a,b"`     | Non-interactive discovery                       |
-| `-n, --dry-run`                 | Preview changes                                 |
+| `-d, --discover` | Discover new AI tools |
+| `--discover --select "a,b"` | Non-interactive discovery |
+| `-n, --dry-run` | Preview changes |
 
 **Note:** `--copy-from`, `--git`, `--source` are not available in project mode.
 

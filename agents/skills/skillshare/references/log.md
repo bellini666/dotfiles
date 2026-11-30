@@ -21,27 +21,27 @@ skillshare log -p                 # Project logs
 
 ## Flags
 
-| Flag                  | Description                                        |
-| --------------------- | -------------------------------------------------- |
-| `--audit, -a`         | Show audit log only                                |
-| `--tail, -t <N>`      | Last N entries (default: 20)                       |
-| `--cmd <name>`        | Filter by command name (e.g. sync, install, audit) |
-| `--status <status>`   | Filter by status (ok, error, partial, blocked)     |
-| `--since <dur\|date>` | Filter by time (30m, 2h, 2d, 1w, or 2006-01-02)    |
-| `--json`              | Output raw JSONL (recommended for scripts/AI)      |
-| `--no-tui`            | Plain text output (skip interactive TUI)           |
-| `--clear, -c`         | Clear selected log file                            |
-| `-p, --project`       | Project-level logs                                 |
-| `-g, --global`        | Global logs                                        |
+| Flag | Description |
+|------|-------------|
+| `--audit, -a` | Show audit log only |
+| `--tail, -t <N>` | Last N entries (default: 20) |
+| `--cmd <name>` | Filter by command name (e.g. sync, install, audit) |
+| `--status <status>` | Filter by status (ok, error, partial, blocked) |
+| `--since <dur\|date>` | Filter by time (30m, 2h, 2d, 1w, or 2006-01-02) |
+| `--json` | Output raw JSONL (recommended for scripts/AI) |
+| `--no-tui` | Plain text output (skip interactive TUI) |
+| `--clear, -c` | Clear selected log file |
+| `-p, --project` | Project-level logs |
+| `-g, --global` | Global logs |
 
 When `--cmd` targets a command that only exists in one log file (e.g. `--cmd audit`), the other section is automatically skipped.
 
 ## Log Files
 
-| File             | Contents                                          |
-| ---------------- | ------------------------------------------------- |
+| File | Contents |
+|------|----------|
 | `operations.log` | Recorded operations (sync, install, update, etc.) |
-| `audit.log`      | Security scan results                             |
+| `audit.log` | Security scan results |
 
 Location: `~/.config/skillshare/logs/` (global) or `.skillshare/logs/` (project).
 

@@ -100,12 +100,12 @@ and environment override. Installed resource-source checks are separate.
 Choose the resource and scope before installing. Use `-g` for user-wide resources
 or `-p` for this project; keep that scope on preview, apply, update, and sync.
 
-| Intent                                                | Command                                                |
-| ----------------------------------------------------- | ------------------------------------------------------ |
+| Intent | Command |
+|--------|---------|
 | Keep an upstream skill collection as one Git checkout | `skillshare install owner/repo --track --name team -g` |
-| Install only named skills with their source metadata  | `skillshare install owner/repo -s pdf,commit -g`       |
-| Install all discovered skills individually            | `skillshare install owner/repo --all -g`               |
-| Manage a complete native plugin, including hooks/MCP  | Use `plugin discover` and `plugin add`; see below      |
+| Install only named skills with their source metadata | `skillshare install owner/repo -s pdf,commit -g` |
+| Install all discovered skills individually | `skillshare install owner/repo --all -g` |
+| Manage a complete native plugin, including hooks/MCP | Use `plugin discover` and `plugin add`; see below |
 
 For the scoped preview → apply → update → sync workflow, read
 [install.md](references/install.md#track-a-collection-without-a-picker). It covers
@@ -209,7 +209,6 @@ skillshare hub default my-hub                            # Set default hub
 skillshare hub remove my-hub                             # Remove a hub
 skillshare hub index --source ~/.config/skillshare/skills/ --full --audit  # Build hub index
 ```
-
 The active `follow_source_links` setting also applies to `hub index` (including
 `--source`), built-in dashboard search, and Hub draft candidates.
 
@@ -218,22 +217,22 @@ The active `follow_source_links` setting also applies to `hub index` (including
 Read the matching file for command flags, examples, and limitations. Avoid loading all
 references for a single task.
 
-| Topic                                                  | File                                                |
-| ------------------------------------------------------ | --------------------------------------------------- |
-| Native agents, selection, ignore rules, and recovery   | [native-agents.md](references/native-agents.md)     |
-| MCP configuration, imports, TUI, and recovery          | [mcp.md](references/mcp.md)                         |
-| Native hooks, code bindings, scopes and recovery       | [hooks.md](references/hooks.md)                     |
-| Complete plugins, native lifecycle, and sync selection | [plugins.md](references/plugins.md)                 |
-| Init flags                                             | [init.md](references/init.md)                       |
-| Sync/collect/commit/push/pull                          | [sync.md](references/sync.md)                       |
-| Install/update/uninstall/move/new                      | [install.md](references/install.md)                 |
-| Status/diff/list/search/check/updates                  | [status.md](references/status.md)                   |
-| Security audit                                         | [audit.md](references/audit.md)                     |
-| Reviewing an untrusted skill before install            | [audit-review.md](references/audit-review.md)       |
-| Trash                                                  | [trash.md](references/trash.md)                     |
-| Operation log                                          | [log.md](references/log.md)                         |
-| Targets                                                | [targets.md](references/targets.md)                 |
-| Extras (rules/commands/prompts)                        | [extras.md](references/extras.md)                   |
-| Session retrospectives and Dreaming over saved notes   | [memory-review.md](references/memory-review.md)     |
-| Backup/restore                                         | [backup.md](references/backup.md)                   |
-| Troubleshooting                                        | [TROUBLESHOOTING.md](references/TROUBLESHOOTING.md) |
+| Topic | File |
+|-------|------|
+| Native agents, selection, ignore rules, and recovery | [native-agents.md](references/native-agents.md) |
+| MCP configuration, imports, TUI, and recovery | [mcp.md](references/mcp.md) |
+| Native hooks, code bindings, scopes and recovery | [hooks.md](references/hooks.md) |
+| Complete plugins, native lifecycle, and sync selection | [plugins.md](references/plugins.md) |
+| Init flags | [init.md](references/init.md) |
+| Sync/collect/commit/push/pull | [sync.md](references/sync.md) |
+| Install/update/uninstall/move/new | [install.md](references/install.md) |
+| Status/diff/list/search/check/updates | [status.md](references/status.md) |
+| Security audit | [audit.md](references/audit.md) |
+| Reviewing an untrusted skill before install | [audit-review.md](references/audit-review.md) |
+| Trash | [trash.md](references/trash.md) |
+| Operation log | [log.md](references/log.md) |
+| Targets | [targets.md](references/targets.md) |
+| Extras (rules/commands/prompts) | [extras.md](references/extras.md) |
+| Session retrospectives and Dreaming over saved notes | [memory-review.md](references/memory-review.md) |
+| Backup/restore | [backup.md](references/backup.md) |
+| Troubleshooting | [TROUBLESHOOTING.md](references/TROUBLESHOOTING.md) |

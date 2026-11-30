@@ -40,8 +40,8 @@ targets:
   myapp:
     path: ~/.myapp/skills
     instructions:
-      path: ~/.myapp/AGENTS.md # global: absolute or ~/; project: relative to the root
-      import: true # the tool follows @path lines
+      path: ~/.myapp/AGENTS.md   # global: absolute or ~/; project: relative to the root
+      import: true               # the tool follows @path lines
 ```
 
 Other files a tool reads (`files` in config.yaml, dashboard only): each entry is relative
@@ -104,10 +104,10 @@ skillshare target remove windsurf -p                   # Remove project target
 
 ```yaml
 targets:
-  - claude # Short: known target, merge mode
-  - name: cursor # Long: with explicit mode
+  - claude                    # Short: known target, merge mode
+  - name: cursor                   # Long: with explicit mode
     mode: symlink
-  - name: custom-ide # Long: with custom path
+  - name: custom-ide               # Long: with custom path
     path: ./tools/ide/skills
     mode: merge
 ```
@@ -119,8 +119,8 @@ Use when projects should get **different** skills. Global targets already give e
 ```yaml
 projects:
   ~/work/shop-web:
-    targets: [claude, cursor, codex] # tools used there; paths are derived
-    skills: { mode: copy, include: ["frontend-*"] } # present = on, empty = all
+    targets: [claude, cursor, codex]   # tools used there; paths are derived
+    skills: { mode: copy, include: ["frontend-*"] }   # present = on, empty = all
     agents: {}
 ```
 
@@ -212,7 +212,7 @@ targets:
   - name: claude
     include: ["team-*", "core-*"]
     exclude: ["_legacy*"]
-  - cursor # No filters = sync all skills
+  - cursor                          # No filters = sync all skills
 ```
 
 **Pattern syntax:** `filepath.Match` globs — `*` matches any non-separator chars, `?` matches single char.
@@ -247,11 +247,11 @@ skillshare target claude --mode copy -p       # Project target mode
 skillshare target claude --mode copy --target-naming prefixed  # Several settings are checked together and saved once
 ```
 
-| Mode      | Description                                       | Local Skills |
-| --------- | ------------------------------------------------- | ------------ |
-| `merge`   | Individual symlinks per skill (default)           | Preserved    |
-| `copy`    | Real-file copies with `.skillshare-manifest.json` | Preserved    |
-| `symlink` | Single symlink for entire dir                     | Not possible |
+| Mode | Description | Local Skills |
+|------|-------------|--------------|
+| `merge` | Individual symlinks per skill (default) | Preserved |
+| `copy` | Real-file copies with `.skillshare-manifest.json` | Preserved |
+| `symlink` | Single symlink for entire dir | Not possible |
 
 Copy mode is useful for AI CLIs that can't follow symlinks. Use `sync --force` to re-copy all files.
 

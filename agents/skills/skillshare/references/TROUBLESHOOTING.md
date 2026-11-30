@@ -15,19 +15,19 @@ skillshare log --no-tui --status error
 execution failed. Use the configured source paths; XDG settings and custom sources can
 make the default `~/.config/skillshare/skills` path incorrect.
 
-| Symptom                            | Check and next step                                                                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Config not found                   | Confirm scope and config location, then use `init` or `init -p` if setup is needed.                                                         |
-| Wrong project selected             | Check `.skillshare/config.yaml` and `skillshare/config.yaml`; hidden wins. Force scope with `-p` or `-g`.                                   |
-| Skill or agent missing from target | Inspect source discovery, ignore rules, target include/exclude filters, and skill `metadata.targets`; preview sync for that resource.       |
-| Target differs from source         | Inspect `diff`; decide whether to distribute source with `sync` or collect target-local changes with `collect`.                             |
-| Audit blocks install/update        | Read findings and the effective threshold. Fix the issue or use an explicitly intended override; do not automatically retry with `--force`. |
-| Accidentally uninstalled           | Find the item in skill/agent trash, restore it, then sync the same resource.                                                                |
-| Ambiguous short name               | Use the full source-relative name shown by `list`.                                                                                          |
-| Git push/pull fails                | Inspect the configured `git_root`, repository status, remote, and exact error. See [sync.md](sync.md).                                      |
-| MCP conflict                       | Inspect `mcp --json`; use the import/replacement workflow in [mcp.md](mcp.md). Ordinary `sync --force` is not an MCP override.              |
-| Custom rules missing               | Check global/project `audit-rules.yaml` and `audit rules --no-tui`; do not overwrite existing rules with a starter file.                    |
-| CLI waits for input                | Provide names/selections and the command's supported noninteractive flags. Do not use `--force` as a universal prompt bypass.               |
+| Symptom | Check and next step |
+|---------|---------------------|
+| Config not found | Confirm scope and config location, then use `init` or `init -p` if setup is needed. |
+| Wrong project selected | Check `.skillshare/config.yaml` and `skillshare/config.yaml`; hidden wins. Force scope with `-p` or `-g`. |
+| Skill or agent missing from target | Inspect source discovery, ignore rules, target include/exclude filters, and skill `metadata.targets`; preview sync for that resource. |
+| Target differs from source | Inspect `diff`; decide whether to distribute source with `sync` or collect target-local changes with `collect`. |
+| Audit blocks install/update | Read findings and the effective threshold. Fix the issue or use an explicitly intended override; do not automatically retry with `--force`. |
+| Accidentally uninstalled | Find the item in skill/agent trash, restore it, then sync the same resource. |
+| Ambiguous short name | Use the full source-relative name shown by `list`. |
+| Git push/pull fails | Inspect the configured `git_root`, repository status, remote, and exact error. See [sync.md](sync.md). |
+| MCP conflict | Inspect `mcp --json`; use the import/replacement workflow in [mcp.md](mcp.md). Ordinary `sync --force` is not an MCP override. |
+| Custom rules missing | Check global/project `audit-rules.yaml` and `audit rules --no-tui`; do not overwrite existing rules with a starter file. |
+| CLI waits for input | Provide names/selections and the command's supported noninteractive flags. Do not use `--force` as a universal prompt bypass. |
 
 ## Source recovery
 

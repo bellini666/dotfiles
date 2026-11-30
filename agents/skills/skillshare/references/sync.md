@@ -1,11 +1,11 @@
 # Sync, Collect, Commit, Push & Pull
 
-| Command   | Direction                 | Project? |
-| --------- | ------------------------- | :------: |
-| `sync`    | Source → Targets          | ✓ (auto) |
-| `collect` | Targets → Source          | ✓ (auto) |
-| `push`    | Source → Remote           |    ✗     |
-| `pull`    | Remote → Source → Targets |    ✗     |
+| Command | Direction | Project? |
+|---------|-----------|:--------:|
+| `sync` | Source → Targets | ✓ (auto) |
+| `collect` | Targets → Source | ✓ (auto) |
+| `push` | Source → Remote | ✗ |
+| `pull` | Remote → Source → Targets | ✗ |
 
 **Auto-detection:** `sync` and `collect` auto-detect project mode when `.skillshare/config.yaml` or `skillshare/config.yaml` is found. Use `-g` to force global.
 
@@ -55,7 +55,6 @@ target's Agent, with an automatic-routing warning (also in dry-run). Restore a
 desired copy with a source-local target override; an empty override targets all.
 
 Copy mode note:
-
 - `skillshare doctor` duplicate checks ignore manifest-managed copy entries (expected mirrors of source).
 - Duplicate warnings in copy mode are for true local copies that collide with source skill names.
 
@@ -88,7 +87,6 @@ skillshare sync extras --force    # Overwrite conflicts
 ```
 
 Config example:
-
 ```yaml
 extras:
   - name: rules

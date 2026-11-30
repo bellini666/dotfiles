@@ -1,4 +1,6 @@
 ---
+# skillshare verifies its installed skill byte-for-byte against upstream hashes
+exclude: ^agents/skills/skillshare/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

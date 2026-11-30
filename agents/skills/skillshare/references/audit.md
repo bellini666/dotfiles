@@ -21,44 +21,44 @@ skillshare audit --analyzer static # Run only the static analyzer
 
 ## Flags
 
-| Flag                        | Description                                                                                                                 |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `-G, --group <name>`        | Scan all skills in a group (repeatable)                                                                                     |
-| `-p, --project`             | Scan project-level skills                                                                                                   |
-| `-g, --global`              | Scan global skills                                                                                                          |
-| `--threshold <t>`, `-T <t>` | Block threshold: `critical\|high\|medium\|low\|info` (shorthand: `c\|h\|m\|l\|i`)                                           |
-| `--min-severity <level>`    | Display only findings at/above this level; JSON/SARIF, scores and gates stay unchanged                                      |
-| `--profile <p>`             | Audit profile preset: `default`, `strict`, `permissive`                                                                     |
-| `--dedupe <mode>`           | Dedup mode: `legacy`, `global` (default)                                                                                    |
-| `--analyzer <id>`           | Only run specified analyzer (repeatable): `static`, `dataflow`, `tier`, `integrity`, `metadata`, `structure`, `cross-skill` |
-| `--format <f>`              | Output format: `text` (default), `json`, `sarif`, `markdown`                                                                |
-| `--json`                    | Same as `--format json` (deprecated)                                                                                        |
-| `--quiet, -q`               | Only show skills with findings + summary                                                                                    |
-| `--no-tui`                  | Disable interactive TUI, print plain text                                                                                   |
-| `--respect-accepted`        | Do not fail on findings accepted earlier with `--force`; JSON marks them `acknowledged`, SARIF adds `suppressions`          |
-| `--yes, -y`                 | Skip large-scan confirmation prompt                                                                                         |
-| `--init-rules`              | Create a starter `audit-rules.yaml`                                                                                         |
-| `-h, --help`                | Show help                                                                                                                   |
+| Flag | Description |
+|------|-------------|
+| `-G, --group <name>` | Scan all skills in a group (repeatable) |
+| `-p, --project` | Scan project-level skills |
+| `-g, --global` | Scan global skills |
+| `--threshold <t>`, `-T <t>` | Block threshold: `critical\|high\|medium\|low\|info` (shorthand: `c\|h\|m\|l\|i`) |
+| `--min-severity <level>` | Display only findings at/above this level; JSON/SARIF, scores and gates stay unchanged |
+| `--profile <p>` | Audit profile preset: `default`, `strict`, `permissive` |
+| `--dedupe <mode>` | Dedup mode: `legacy`, `global` (default) |
+| `--analyzer <id>` | Only run specified analyzer (repeatable): `static`, `dataflow`, `tier`, `integrity`, `metadata`, `structure`, `cross-skill` |
+| `--format <f>` | Output format: `text` (default), `json`, `sarif`, `markdown` |
+| `--json` | Same as `--format json` (deprecated) |
+| `--quiet, -q` | Only show skills with findings + summary |
+| `--no-tui` | Disable interactive TUI, print plain text |
+| `--respect-accepted` | Do not fail on findings accepted earlier with `--force`; JSON marks them `acknowledged`, SARIF adds `suppressions` |
+| `--yes, -y` | Skip large-scan confirmation prompt |
+| `--init-rules` | Create a starter `audit-rules.yaml` |
+| `-h, --help` | Show help |
 
 ## Profiles
 
-| Profile      | Threshold  | Dedupe   | Use case                                    |
-| ------------ | ---------- | -------- | ------------------------------------------- |
-| `default`    | `CRITICAL` | `global` | Standard — block only critical threats      |
-| `strict`     | `HIGH`     | `global` | Security-conscious teams                    |
+| Profile | Threshold | Dedupe | Use case |
+|---------|-----------|--------|----------|
+| `default` | `CRITICAL` | `global` | Standard — block only critical threats |
+| `strict` | `HIGH` | `global` | Security-conscious teams |
 | `permissive` | `CRITICAL` | `legacy` | Legacy deduplication; still blocks CRITICAL |
 
 Explicit flags always override profile defaults.
 
 ## Severity Levels
 
-| Level        | Meaning                                           | Default install behavior                |
-| ------------ | ------------------------------------------------- | --------------------------------------- |
-| **CRITICAL** | Prompt injection, data exfil, credential theft    | **Blocked** (use `--force` to override) |
-| **HIGH**     | Destructive commands, hidden unicode, obfuscation | Warning shown                           |
-| **MEDIUM**   | Suspicious URLs, system path writes               | Warning shown                           |
-| **LOW**      | Minor concerns, uncommon patterns                 | Warning shown                           |
-| **INFO**     | Informational observations                        | Warning shown                           |
+| Level | Meaning | Default install behavior |
+|-------|---------|--------------------------|
+| **CRITICAL** | Prompt injection, data exfil, credential theft | **Blocked** (use `--force` to override) |
+| **HIGH** | Destructive commands, hidden unicode, obfuscation | Warning shown |
+| **MEDIUM** | Suspicious URLs, system path writes | Warning shown |
+| **LOW** | Minor concerns, uncommon patterns | Warning shown |
+| **INFO** | Informational observations | Warning shown |
 
 ### Markdown Context and Disclosure
 
@@ -104,10 +104,10 @@ Broad grants include `*`, bare tools, `Bash(*)`, `Bash(:*)`, and MCP server-wide
 ```yaml
 # config.yaml
 audit:
-  block_threshold: HIGH # Blocking severity gate
-  profile: strict # Profile preset
-  dedupe_mode: global # Dedup mode (global/legacy)
-  enabled_analyzers: [static, dataflow, tier] # Limit to specific analyzers
+  block_threshold: HIGH                         # Blocking severity gate
+  profile: strict                               # Profile preset
+  dedupe_mode: global                           # Dedup mode (global/legacy)
+  enabled_analyzers: [static, dataflow, tier]   # Limit to specific analyzers
 ```
 
 CLI flags override config values. Precedence: CLI > project config > global config > profile defaults.
@@ -162,10 +162,10 @@ rules:
     regex: '(?i)\bTODO\b'
 
   - id: insecure-http-0
-    enabled: false # Disable a built-in rule
+    enabled: false              # Disable a built-in rule
 
   - pattern: destructive-commands
-    severity: MEDIUM # Downgrade entire pattern group
+    severity: MEDIUM            # Downgrade entire pattern group
 ```
 
 ## Output

@@ -10,7 +10,7 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/skillshare"
 BIN_DIR="$CACHE_DIR/bin"
 BINARY="$BIN_DIR/skillshare"
 VERSION_FILE="$CACHE_DIR/.version"
-MAX_AGE=86400 # Check for updates every 24 hours
+MAX_AGE=86400  # Check for updates every 24 hours
 
 # Colors
 RED='\033[0;31m'
@@ -22,19 +22,16 @@ NC='\033[0m'
 info() { printf "${CYAN}[skillshare]${NC} %s\n" "$1" >&2; }
 success() { printf "${GREEN}[skillshare]${NC} %s\n" "$1" >&2; }
 warn() { printf "${YELLOW}[skillshare]${NC} %s\n" "$1" >&2; }
-error() {
-  printf "${RED}[skillshare]${NC} %s\n" "$1" >&2
-  exit 1
-}
+error() { printf "${RED}[skillshare]${NC} %s\n" "$1" >&2; exit 1; }
 
 # Detect OS
 detect_os() {
   OS=$(uname -s | tr '[:upper:]' '[:lower:]')
   case "$OS" in
-  darwin) OS="darwin" ;;
-  linux) OS="linux" ;;
-  mingw* | msys* | cygwin*) error "Use PowerShell: irm https://raw.githubusercontent.com/runkids/skillshare/main/install.ps1 | iex" ;;
-  *) error "Unsupported OS: $OS" ;;
+    darwin) OS="darwin" ;;
+    linux) OS="linux" ;;
+    mingw*|msys*|cygwin*) error "Use PowerShell: irm https://raw.githubusercontent.com/runkids/skillshare/main/install.ps1 | iex" ;;
+    *) error "Unsupported OS: $OS" ;;
   esac
 }
 
@@ -42,9 +39,9 @@ detect_os() {
 detect_arch() {
   ARCH=$(uname -m)
   case "$ARCH" in
-  x86_64 | amd64) ARCH="amd64" ;;
-  arm64 | aarch64) ARCH="arm64" ;;
-  *) error "Unsupported architecture: $ARCH" ;;
+    x86_64|amd64) ARCH="amd64" ;;
+    arm64|aarch64) ARCH="arm64" ;;
+    *) error "Unsupported architecture: $ARCH" ;;
   esac
 }
 
@@ -91,7 +88,7 @@ download_binary() {
   mkdir -p "$BIN_DIR"
 
   TMP_DIR=$(mktemp -d)
-  trap 'rm -rf $TMP_DIR' EXIT
+  trap "rm -rf $TMP_DIR" EXIT
 
   if ! curl -sL "$URL" | tar xz -C "$TMP_DIR" 2>/dev/null; then
     error "Failed to download. URL: $URL"
@@ -103,7 +100,7 @@ download_binary() {
 
   mv "$TMP_DIR/skillshare" "$BINARY"
   chmod +x "$BINARY"
-  echo "$VERSION" >"$VERSION_FILE"
+  echo "$VERSION" > "$VERSION_FILE"
 
   success "Cached skillshare ${VERSION} at ${BIN_DIR}"
 }
@@ -126,7 +123,7 @@ main() {
       exec "$BINARY" "$@"
     else
       warn "Update check failed, using cached version"
-      touch "$VERSION_FILE" # Reset timer
+      touch "$VERSION_FILE"  # Reset timer
       exec "$BINARY" "$@"
     fi
   fi

@@ -2,18 +2,17 @@
 
 Manage non-skill resources (rules, commands, prompts) that sync to arbitrary directories.
 
-| Command                   | What it does                       | Project? | `--json`? |
-| ------------------------- | ---------------------------------- | :------: | :-------: |
-| `extras init <name>`      | Create a new extra                 | ✓ (auto) |     ✗     |
-| `extras memory <command>` | Manage shared Markdown notes       | ✓ (auto) |     ✓     |
-| `extras list`             | List all extras + sync status      | ✓ (auto) |     ✓     |
-| `extras remove <name>`    | Remove an extra from config        | ✓ (auto) |     ✗     |
-| `extras collect <name>`   | Collect target files into source   | ✓ (auto) |     ✗     |
-| `sync extras`             | Sync all extras to targets         | ✓ (auto) |     ✓     |
-| `diff`                    | Includes extras diff automatically | ✓ (auto) |     ✓     |
+| Command | What it does | Project? | `--json`? |
+|---------|-------------|:--------:|:---------:|
+| `extras init <name>` | Create a new extra | ✓ (auto) | ✗ |
+| `extras memory <command>` | Manage shared Markdown notes | ✓ (auto) | ✓ |
+| `extras list` | List all extras + sync status | ✓ (auto) | ✓ |
+| `extras remove <name>` | Remove an extra from config | ✓ (auto) | ✗ |
+| `extras collect <name>` | Collect target files into source | ✓ (auto) | ✗ |
+| `sync extras` | Sync all extras to targets | ✓ (auto) | ✓ |
+| `diff` | Includes extras diff automatically | ✓ (auto) | ✓ |
 
 **Source directories:**
-
 - Global: `~/.config/skillshare/extras/<name>/`; `extras_source` and per-extra `source` can override it.
 - Project: `.skillshare/extras/<name>/`; per-extra `source` is relative to the project root. Top-level `sources.extras` moves the default project extras parent.
 
@@ -30,17 +29,17 @@ skillshare extras init                    # Interactive prompts
 skillshare extras init rules --no-tui ... # Skip prompts
 ```
 
-| Flag                                | Description                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--target <path>`                   | Target directory (repeatable, at least one required)                                                                            |
-| `--source <path>`                   | Custom source directory for this extra (relative to the project root in project mode)                                           |
-| `--file <filename>`                 | Single-file extra: sync only this file from the source directory                                                                |
-| `--as <filename>`                   | File name at every target (default: `--file` name); requires `--file`                                                           |
-| `--mode <mode>`                     | Sync mode: `merge` (default), `copy`, `symlink`; `import`, `prepend` or `append` only with `--file`                             |
-| `--flatten`                         | Sync subdirectory files into the target root; not with `symlink` or `--file`                                                    |
+| Flag | Description |
+|------|-------------|
+| `--target <path>` | Target directory (repeatable, at least one required) |
+| `--source <path>` | Custom source directory for this extra (relative to the project root in project mode) |
+| `--file <filename>` | Single-file extra: sync only this file from the source directory |
+| `--as <filename>` | File name at every target (default: `--file` name); requires `--file` |
+| `--mode <mode>` | Sync mode: `merge` (default), `copy`, `symlink`; `import`, `prepend` or `append` only with `--file` |
+| `--flatten` | Sync subdirectory files into the target root; not with `symlink` or `--file` |
 | `--include` / `--exclude <pattern>` | Sync only / skip matching files (`.gitignore` syntax on the path inside the source; repeatable); not with `symlink` or `--file` |
-| `--no-tui`                          | Skip interactive prompts                                                                                                        |
-| `-p` / `-g`                         | Force project / global mode                                                                                                     |
+| `--no-tui` | Skip interactive prompts |
+| `-p` / `-g` | Force project / global mode |
 
 `extras init` writes config only: it does not create the source file or sync. The interactive prompts ask Folder or Single file after the name.
 
@@ -77,19 +76,14 @@ skillshare extras list -p
 Statuses: `synced`, `drift`, `modified` (a single-file symlink or merge target replaced by a different real file), `not synced`, `no source`.
 
 JSON output returns an array of:
-
 ```json
-[
-  {
-    "name": "rules",
-    "source_dir": "~/.config/skillshare/extras/rules",
-    "file_count": 3,
-    "source_exists": true,
-    "targets": [
-      { "path": "~/.claude/rules", "mode": "merge", "status": "synced" }
-    ]
-  }
-]
+[{
+  "name": "rules",
+  "source_dir": "~/.config/skillshare/extras/rules",
+  "file_count": 3,
+  "source_exists": true,
+  "targets": [{"path": "~/.claude/rules", "mode": "merge", "status": "synced"}]
+}]
 ```
 
 ## extras remove
@@ -102,10 +96,10 @@ skillshare extras remove rules --force    # Skip confirmation
 skillshare extras remove prompts -p
 ```
 
-| Flag             | Description                  |
-| ---------------- | ---------------------------- |
+| Flag | Description |
+|------|-------------|
 | `--force` / `-f` | Skip y/N confirmation prompt |
-| `-p` / `-g`      | Force project / global mode  |
+| `-p` / `-g` | Force project / global mode |
 
 After removal, run `sync extras` to clean up orphaned links. A single-file extra (below) needs no cleanup: remove restores each target file before removing its config entry. If restoration fails, the entry is kept for retry.
 
@@ -120,12 +114,12 @@ skillshare extras collect rules --force   # overwrite source with target edits
 skillshare extras collect prompts -p
 ```
 
-| Flag             | Description                                           |
-| ---------------- | ----------------------------------------------------- |
-| `--from <path>`  | Target to collect from (required if multiple targets) |
-| `--force` / `-f` | Overwrite files that already exist in source          |
-| `--dry-run`      | Preview without changes                               |
-| `-p` / `-g`      | Force project / global mode                           |
+| Flag | Description |
+|------|-------------|
+| `--from <path>` | Target to collect from (required if multiple targets) |
+| `--force` / `-f` | Overwrite files that already exist in source |
+| `--dry-run` | Preview without changes |
+| `-p` / `-g` | Force project / global mode |
 
 ## sync extras
 
@@ -140,7 +134,6 @@ skillshare sync --all               # Skills + agents + extras + MCP
 ```
 
 Sync modes (per-target):
-
 - `merge` (default): per-file symlinks, preserves local files in target
 - `copy`: real-file copies
 - `symlink`: entire directory symlinked
@@ -170,7 +163,7 @@ extras:
       - path: .claude/agents
       - path: .codex/agents
         flatten: true
-        extension: codex-agents # transform + rename via .skillshare/extensions/codex-agents/
+        extension: codex-agents   # transform + rename via .skillshare/extensions/codex-agents/
   - name: commands
     targets:
       - path: ~/.claude/commands
@@ -186,15 +179,15 @@ content into a managed block at the top or end of the target file instead:
 ```yaml
 extras:
   - name: personal
-    file: AGENTS.md # extras/personal/AGENTS.md
+    file: AGENTS.md          # extras/personal/AGENTS.md
     targets:
-      - path: ~/.codex # ~/.codex/AGENTS.md -> symlink
+      - path: ~/.codex       # ~/.codex/AGENTS.md -> symlink
       - path: ~/.claude
         as: CLAUDE.md
-        mode: import # CLAUDE.md keeps its content, imports the file
+        mode: import         # CLAUDE.md keeps its content, imports the file
       - path: ~/.gemini
         as: GEMINI.md
-        mode: prepend # GEMINI.md keeps its content, the file goes in a block on top
+        mode: prepend        # GEMINI.md keeps its content, the file goes in a block on top
 ```
 
 A block sits between `<!-- skillshare:extra src="<source>" sha256=… -->` and
@@ -267,8 +260,8 @@ An extension transforms each source file before writing it to a target. Set `ext
 ### extension.yaml
 
 ```yaml
-run: ["node", "convert.js"] # command array — run from extension directory
-output_ext: toml # renames output file (e.g. rule.md → rule.toml)
+run: ["node", "convert.js"]   # command array — run from extension directory
+output_ext: toml              # renames output file (e.g. rule.md → rule.toml)
 description: "MD → Codex TOML"
 ```
 
@@ -286,10 +279,10 @@ description: "MD → Codex TOML"
 
 Ready-to-copy reference implementations at `https://github.com/runkids/skillshare/tree/main/extensions`:
 
-| Extension         | Converts                             | Output                                                       |
-| ----------------- | ------------------------------------ | ------------------------------------------------------------ |
-| `codex-agents`    | Claude agent MD (frontmatter + body) | Codex TOML (`name`, `description`, `developer_instructions`) |
-| `gemini-commands` | Markdown command docs                | Gemini CLI TOML commands                                     |
+| Extension | Converts | Output |
+|-----------|----------|--------|
+| `codex-agents` | Claude agent MD (frontmatter + body) | Codex TOML (`name`, `description`, `developer_instructions`) |
+| `gemini-commands` | Markdown command docs | Gemini CLI TOML commands |
 
 The `codex-agents` extension requires `name` and `description` frontmatter — files missing either field are skipped with an error. Non-agent files (e.g. prompts, changelogs) should be excluded from the extras source using the applicable extras filters; a filename prefix alone is not an ignore rule.
 

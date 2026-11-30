@@ -175,7 +175,7 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   command for it. It is editable only on Pi 0.99.2 or later (a fork account
   is read-only and never run). On a project page it saves only `.pi/settings.json`, as
   `pi config` does: a global package gets a project entry `{source, autoload: false,
-extensions}` (local source relative to `.pi`). With its last rule removed, the entry
+  extensions}` (local source relative to `.pi`). With its last rule removed, the entry
   is retained if deletion could expose earlier filters. Only explicit JSON `false`
   is a delta, not `null`; the global
   settings and `trust.json` are never written and Skillshare never trusts the project. A
@@ -229,7 +229,7 @@ extensions}` (local source relative to `.pi`). With its last rule removed, the e
   be available. The CLI version selects the schema; do not guess from docs alone.
 - Another account of an Agent (a target with `agent:` and `config_dir:` in the global
   config) is a plugin target under its own name: `--target claude-work`, `--from
-claude-work`. Supported for `claude`, `codex`, `opencode` and `pi`. Skillshare runs that Agent's CLI
+  claude-work`. Supported for `claude`, `codex`, `opencode` and `pi`. Skillshare runs that Agent's CLI
   against the account's config directory, through `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
   `OPENCODE_CONFIG_DIR` or `PI_CODING_AGENT_DIR`, and the account keeps its own bindings. Global scope only. With
   `cli:` it runs that compatible CLI instead (such as `omo` for Pi); a Pi account also sets
@@ -282,6 +282,7 @@ automation must provide explicit arguments and use `--json` or `--no-tui`.
 - Registration is not proof of resource loading. Verify inside the target Agent.
 - Failed snapshot updates restore the previous managed snapshot; this is not a
   claim that every native cache side effect can be rolled back.
+
 
 ## Shared plugin intent and local state
 

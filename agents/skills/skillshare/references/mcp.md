@@ -123,25 +123,24 @@ mcp:
     docs:
       url: https://example.com/mcp
       headers:
-        X-Api-Key: { fromEnv: DOCS_KEY } # a reference, never the secret itself
+        X-Api-Key: {fromEnv: DOCS_KEY}     # a reference, never the secret itself
     files:
       command: npx
-      args:
-        ["-y", "@modelcontextprotocol/server-filesystem@1.0.0", "/path/to/docs"]
+      args: ["-y", "@modelcontextprotocol/server-filesystem@1.0.0", "/path/to/docs"]
       targets: [claude, opencode]
 ```
 
-| Field                           | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command`, `args`, `env`        | Local stdio server. `env` values are strings or `{fromEnv: VARIABLE}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `url`, `headers`, `bearerToken` | Streamable HTTP server. `bearerToken` is `{fromEnv: VARIABLE}` and cannot coexist with an Authorization header                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `transport`                     | Optional `stdio` or `streamable-http`; inferred when omitted. Legacy SSE is not supported                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `targets`                       | Receiving clients for this server. `[]` keeps it in Skillshare only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `tools`                         | `{allow, deny}`: which tools reach the model, translated per Agent. See [Tool policy](#tool-policy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `options`                       | `{<client>: {field: value}}`: other Agents' native per-server fields written as given, e.g. `codex: {default_tools_approval_mode: approve}`, `claude: {timeout: 600000}`. Values: scalars, lists of scalars, or mappings; no `null`. Managed fields (`url`, `command`, `env`, `headers`, `type`, `enabled`, Codex `enabled_tools`…) and `options.pi` (use `piOptions`) are refused; credentials (by field name or a URL password) must be a whole-value environment reference in the Agent's own syntax (`${VAR}`, `{env:VAR}`), never plain text, and options of an Agent that reads no references there (Codex, Antigravity, Claude Desktop, Goose, Junie, LM Studio, Warp) cannot hold one; not allowed with `disabled`. Sync removes an option it wrote once the source drops it. Import puts an Agent's other native fields (e.g. Claude Code `alwaysLoad`) here; a field these rules refuse, one whose name or nested name suggests a credential (`auth`, `key`, `token`, `bearer`, `cookie`…), or any field of a file imported without `--from` or of JSON pasted in the dashboard with **From** at Any Agent (guessed format), is left out with a warning |
-| `piOptions`                     | Other Pi built-in per-server fields. See [Pi](#pi)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `disabled`                      | `true` only, no connection fields, and a project must be in scope: project mode, or a root under `mcp.projects`. See [Turn off a global server in one project](#turn-off-a-global-server-in-one-project)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `global`                        | Global config `mcp.servers` only. `false` loads the server only in roots that list it under `use`. Default `true`. See [Several projects from the global config](#several-projects-from-the-global-config)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Field | Meaning |
+|---|---|
+| `command`, `args`, `env` | Local stdio server. `env` values are strings or `{fromEnv: VARIABLE}` |
+| `url`, `headers`, `bearerToken` | Streamable HTTP server. `bearerToken` is `{fromEnv: VARIABLE}` and cannot coexist with an Authorization header |
+| `transport` | Optional `stdio` or `streamable-http`; inferred when omitted. Legacy SSE is not supported |
+| `targets` | Receiving clients for this server. `[]` keeps it in Skillshare only |
+| `tools` | `{allow, deny}`: which tools reach the model, translated per Agent. See [Tool policy](#tool-policy) |
+| `options` | `{<client>: {field: value}}`: other Agents' native per-server fields written as given, e.g. `codex: {default_tools_approval_mode: approve}`, `claude: {timeout: 600000}`. Values: scalars, lists of scalars, or mappings; no `null`. Managed fields (`url`, `command`, `env`, `headers`, `type`, `enabled`, Codex `enabled_tools`…) and `options.pi` (use `piOptions`) are refused; credentials (by field name or a URL password) must be a whole-value environment reference in the Agent's own syntax (`${VAR}`, `{env:VAR}`), never plain text, and options of an Agent that reads no references there (Codex, Antigravity, Claude Desktop, Goose, Junie, LM Studio, Warp) cannot hold one; not allowed with `disabled`. Sync removes an option it wrote once the source drops it. Import puts an Agent's other native fields (e.g. Claude Code `alwaysLoad`) here; a field these rules refuse, one whose name or nested name suggests a credential (`auth`, `key`, `token`, `bearer`, `cookie`…), or any field of a file imported without `--from` or of JSON pasted in the dashboard with **From** at Any Agent (guessed format), is left out with a warning |
+| `piOptions` | Other Pi built-in per-server fields. See [Pi](#pi) |
+| `disabled` | `true` only, no connection fields, and a project must be in scope: project mode, or a root under `mcp.projects`. See [Turn off a global server in one project](#turn-off-a-global-server-in-one-project) |
+| `global` | Global config `mcp.servers` only. `false` loads the server only in roots that list it under `use`. Default `true`. See [Several projects from the global config](#several-projects-from-the-global-config) |
 
 Client IDs: `claude`, `codex`, `cursor`, `vscode`, `opencode`, `kilocode`, `grok`,
 `antigravity`, `amp`, `claude-desktop`, `cline`, `copilot`, `factory`, `gemini`, `goose`, `hermes`,
@@ -196,10 +195,10 @@ setups usually go wrong.
 
 ### Claude Code
 
-| Scope   | File                                          |
-| ------- | --------------------------------------------- |
-| Global  | `~/.claude.json` (honors `CLAUDE_CONFIG_DIR`) |
-| Project | `.mcp.json`                                   |
+| Scope | File |
+|---|---|
+| Global | `~/.claude.json` (honors `CLAUDE_CONFIG_DIR`) |
+| Project | `.mcp.json` |
 
 - Another account: a target with `agent:` and `config_dir: <dir>` is an MCP target by its own
   name, and `mcp import --from <name>` reads that file. `claude` (`CLAUDE_CONFIG_DIR`) writes
@@ -234,10 +233,10 @@ setups usually go wrong.
 
 ### Codex
 
-| Scope   | File                                         |
-| ------- | -------------------------------------------- |
-| Global  | `~/.codex/config.toml` (honors `CODEX_HOME`) |
-| Project | `.codex/config.toml`                         |
+| Scope | File |
+|---|---|
+| Global | `~/.codex/config.toml` (honors `CODEX_HOME`) |
+| Project | `.codex/config.toml` |
 
 - One `config.toml` is shared by the Codex CLI, the Codex IDE extension and the ChatGPT
   desktop app. A server synced to `codex` appears in all three.
@@ -257,10 +256,10 @@ setups usually go wrong.
 
 ### OpenCode
 
-| Scope   | File                                                          |
-| ------- | ------------------------------------------------------------- |
-| Global  | `~/.config/opencode/opencode.json` (honors `XDG_CONFIG_HOME`) |
-| Project | `opencode.json` in the project root                           |
+| Scope | File |
+|---|---|
+| Global | `~/.config/opencode/opencode.json` (honors `XDG_CONFIG_HOME`) |
+| Project | `opencode.json` in the project root |
 
 - Entries are written in OpenCode's own shape: `local` / `remote` types under `mcp`,
   and `{env:VARIABLE}` for `fromEnv`. Write the portable form in the source; Skillshare
@@ -305,10 +304,10 @@ Upgrading from 0.22 moves their servers to `mcp.json`: older Pi then stops loadi
 and an extension still installed can replace Pi's built-in MCP, so update Pi and remove
 the extension from Pi. Sync warns once when it moves them.
 
-| Scope   | File                                                  |
-| ------- | ----------------------------------------------------- |
-| Global  | `~/.pi/agent/mcp.json` (honors `PI_CODING_AGENT_DIR`) |
-| Project | `.pi/mcp.json`                                        |
+| Scope | File |
+|---|---|
+| Global | `~/.pi/agent/mcp.json` (honors `PI_CODING_AGENT_DIR`) |
+| Project | `.pi/mcp.json` |
 
 Personal servers and servers with credentials belong in the global file. Project
 files are for project-required servers in trusted projects; a project entry replaces
@@ -370,7 +369,7 @@ mcp:
       targets: [pi, codex, copilot]
       tools:
         allow: [get_*, search_code] # only these stay; * matches any characters
-        deny: [get_secret] # removed even when allowed
+        deny: [get_secret]          # removed even when allowed
 ```
 
 ```bash
@@ -382,12 +381,12 @@ The flags work on `add`, `edit` and `import`; lists are comma-separated. Only `*
 wildcard; `? [ ] { }`, spaces, commas, duplicates, a deny list that removes every
 allowed tool, and `tools` on a `disabled` entry are errors.
 
-| Agent                              | Applies                                                                                                                                  |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `pi`                               | Everything: `toolExposure` (denied `hidden`, then allowed at `piOptions.exposure` or `codemode`, then `"*": "hidden"` when allow is set) |
-| `codex`                            | `enabled_tools`/`disabled_tools`, exact names only; not allow patterns                                                                   |
-| `copilot`                          | `tools`: exact allowed names minus denied, else `["*"]`; no allow patterns, or deny without exact allow names                            |
-| `opencode`, `kilocode`, all others | Nothing; their tool filters live in a top-level permission map                                                                           |
+| Agent | Applies |
+|---|---|
+| `pi` | Everything: `toolExposure` (denied `hidden`, then allowed at `piOptions.exposure` or `codemode`, then `"*": "hidden"` when allow is set) |
+| `codex` | `enabled_tools`/`disabled_tools`, exact names only; not allow patterns |
+| `copilot` | `tools`: exact allowed names minus denied, else `["*"]`; no allow patterns, or deny without exact allow names |
+| `opencode`, `kilocode`, all others | Nothing; their tool filters live in a top-level permission map |
 
 Unapplied parts are never dropped silently: the plan prints
 `tool policy not applied for <target>: <parts> (<servers>)` (JSON `notices`), and
@@ -425,15 +424,15 @@ Needs a project in scope: `-p`, a folder with `.skillshare/config.yaml`, or a ro
 and Pi keep the global connection, while OMP suppresses the same-named entry. NAME must be the name in the Agent's own global config;
 Skillshare does not check that it exists there.
 
-| Target            | Supported | Written                                                                                                                                                                                                          |
-| ----------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `claude`          | Yes       | name added to this project's `disabledMcpServers` in `~/.claude.json` (per machine)                                                                                                                              |
-| `opencode`        | Yes       | Under `mcp.projects`: the global server's `type` and executable name, or URL scheme and host, with `"enabled": false` (OpenCode 2 drops a bare switch). Otherwise `{"enabled": false}`, which OpenCode 2 ignores |
-| `kilocode`        | Yes       | `{"enabled": false}`                                                                                                                                                                                             |
-| `pi`              | Pi 1.0.1+ | `{"enabled": false}`, Pi's project override                                                                                                                                                                      |
-| `omp`             | Yes       | `{"enabled": false}`, suppresses the same-named user entry                                                                                                                                                       |
-| `codex`           | No        | see [Codex](#codex)                                                                                                                                                                                              |
-| All other targets | No        | Error, nothing written                                                                                                                                                                                           |
+| Target | Supported | Written |
+|---|---|---|
+| `claude` | Yes | name added to this project's `disabledMcpServers` in `~/.claude.json` (per machine) |
+| `opencode` | Yes | Under `mcp.projects`: the global server's `type` and executable name, or URL scheme and host, with `"enabled": false` (OpenCode 2 drops a bare switch). Otherwise `{"enabled": false}`, which OpenCode 2 ignores |
+| `kilocode` | Yes | `{"enabled": false}` |
+| `pi` | Pi 1.0.1+ | `{"enabled": false}`, Pi's project override |
+| `omp` | Yes | `{"enabled": false}`, suppresses the same-named user entry |
+| `codex` | No | see [Codex](#codex) |
+| All other targets | No | Error, nothing written |
 
 ```bash
 skillshare mcp add NAME --disabled --target opencode -p --no-tui
@@ -467,12 +466,12 @@ mcp:
   projects:
     ~/work/project01:
       servers:
-        context7: # off in this project only
+        context7:                  # off in this project only
           disabled: true
           targets: [opencode]
     ~/work/project02:
       servers:
-        internal-docs: # exists in this project only
+        internal-docs:             # exists in this project only
           url: https://example.com/mcp
           targets: [opencode]
 ```

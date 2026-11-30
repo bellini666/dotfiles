@@ -131,25 +131,25 @@ or `--kind agent` to choose which resource to manage.
 
 ### Flags
 
-| Flag                                                   | Description                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-p, --project`                                        | Install to project source                                                                                                                                                                                                                                                                                                                                                          |
-| `--name <n>`                                           | Override skill name                                                                                                                                                                                                                                                                                                                                                                |
-| `--kind <skill\|agent>`                                | Restrict resource discovery                                                                                                                                                                                                                                                                                                                                                        |
-| `--agent, -a <names>`                                  | Select agents by name (comma-separated)                                                                                                                                                                                                                                                                                                                                            |
-| `--branch, -b <name>`                                  | Select a Git branch, tag or commit SHA (overrides a ref in a web URL)                                                                                                                                                                                                                                                                                                              |
-| `--force, -f`                                          | Overwrite existing and explicitly override audit blocking from findings (not a failed scan); if the new version fails to install or is blocked, the installed skill is kept                                                                                                                                                                                                        |
-| `--update, -u`                                         | Update if exists                                                                                                                                                                                                                                                                                                                                                                   |
-| `--track, -t`                                          | Track for updates (preserves .git); a local path works if it is a git repository. Rejects `--all`, `--yes`, `--skill`, and `--agent`                                                                                                                                                                                                                                               |
-| `--skill, -s <names>`                                  | Select specific skills from multi-skill repo (comma-separated). Rejects `--track`, `--all`, and `--yes`                                                                                                                                                                                                                                                                            |
-| `--into <dir>`                                         | Install into subdirectory (e.g., `--into frontend`)                                                                                                                                                                                                                                                                                                                                |
-| `--all`                                                | Install all discovered skills without prompting                                                                                                                                                                                                                                                                                                                                    |
-| `--yes, -y`                                            | Auto-accept all prompts (CI/CD friendly)                                                                                                                                                                                                                                                                                                                                           |
-| `--exclude <name>`                                     | Skip specific skills during multi-skill install (repeatable)                                                                                                                                                                                                                                                                                                                       |
-| `--skip-audit`                                         | Skip security audit for this install                                                                                                                                                                                                                                                                                                                                               |
-| `--audit-threshold <t>` / `--threshold <t>` / `-T <t>` | Override block threshold for this run (`critical\|high\|medium\|low\|info`; shorthand: `c\|h\|m\|l\|i`, plus `crit`, `med`)                                                                                                                                                                                                                                                        |
-| `--json`                                               | Noninteractive JSON; selects all when no skill/agent filter is given; requires `--force` to overwrite existing items; reports skipped names in `skipped`; retains audit blocking; when every skill fails or is blocked it exits non-zero with an `error` field naming each one, while a partial skill failure lists names in `failed` and exits 0; any failed agent exits non-zero |
-| `--dry-run, -n`                                        | Preview                                                                                                                                                                                                                                                                                                                                                                            |
+| Flag | Description |
+|------|-------------|
+| `-p, --project` | Install to project source |
+| `--name <n>` | Override skill name |
+| `--kind <skill\|agent>` | Restrict resource discovery |
+| `--agent, -a <names>` | Select agents by name (comma-separated) |
+| `--branch, -b <name>` | Select a Git branch, tag or commit SHA (overrides a ref in a web URL) |
+| `--force, -f` | Overwrite existing and explicitly override audit blocking from findings (not a failed scan); if the new version fails to install or is blocked, the installed skill is kept |
+| `--update, -u` | Update if exists |
+| `--track, -t` | Track for updates (preserves .git); a local path works if it is a git repository. Rejects `--all`, `--yes`, `--skill`, and `--agent` |
+| `--skill, -s <names>` | Select specific skills from multi-skill repo (comma-separated). Rejects `--track`, `--all`, and `--yes` |
+| `--into <dir>` | Install into subdirectory (e.g., `--into frontend`) |
+| `--all` | Install all discovered skills without prompting |
+| `--yes, -y` | Auto-accept all prompts (CI/CD friendly) |
+| `--exclude <name>` | Skip specific skills during multi-skill install (repeatable) |
+| `--skip-audit` | Skip security audit for this install |
+| `--audit-threshold <t>` / `--threshold <t>` / `-T <t>` | Override block threshold for this run (`critical\|high\|medium\|low\|info`; shorthand: `c\|h\|m\|l\|i`, plus `crit`, `med`) |
+| `--json` | Noninteractive JSON; selects all when no skill/agent filter is given; requires `--force` to overwrite existing items; reports skipped names in `skipped`; retains audit blocking; when every skill fails or is blocked it exits non-zero with an `error` field naming each one, while a partial skill failure lists names in `failed` and exits 0; any failed agent exits non-zero |
+| `--dry-run, -n` | Preview |
 
 **Fuzzy subdirectory resolution:** When a monorepo has nested skill directories, you can specify just the skill name — e.g., `user/repo/vue-best-practices` finds `skills/vue-best-practices/` automatically. Fails with an error if multiple matches exist.
 
@@ -227,16 +227,16 @@ skillshare update _repo --force -p  # Discard local changes
 
 ### Flags
 
-| Flag                 | Description                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--all, -a`          | Update all tracked repos and skills with metadata                                                                  |
-| `--group, -G <name>` | Update all updatable skills in a group (repeatable)                                                                |
-| `--force, -f`        | Discard local changes and force update                                                                             |
-| `--merge`            | 3-way merge upstream changes into a locally modified skill or agent; a conflict changes nothing and exits non-zero |
-| `--dry-run, -n`      | Preview without making changes                                                                                     |
-| `--skip-audit`       | Skip security audit gate                                                                                           |
-| `--json`             | JSON output                                                                                                        |
-| `--diff`             | Show file-level change summary after update                                                                        |
+| Flag | Description |
+|------|-------------|
+| `--all, -a` | Update all tracked repos and skills with metadata |
+| `--group, -G <name>` | Update all updatable skills in a group (repeatable) |
+| `--force, -f` | Discard local changes and force update |
+| `--merge` | 3-way merge upstream changes into a locally modified skill or agent; a conflict changes nothing and exits non-zero |
+| `--dry-run, -n` | Preview without making changes |
+| `--skip-audit` | Skip security audit gate |
+| `--json` | JSON output |
+| `--diff` | Show file-level change summary after update |
 
 With `follow_source_links: true`, `update --all` skips followed Git checkouts,
 even with `--force`; update them by name instead.
@@ -322,12 +322,12 @@ The last argument is the destination folder relative to the skills source; `.` i
 root. A name resolves as exact skill path, exact folder path, flat name (`grp__demo`), then
 unique skill base name. A skill with nested skills moves with them.
 
-| Flag                             | Description                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `--dry-run, -n`                  | Preview, change nothing                                                                    |
-| `--force, -f`                    | Accept a target-name collision only; never overwrites or moves tracked or linked content   |
-| `--json`                         | JSON output: `moved`, `failed` (with `code`), `skipped`, `warnings`, `dry_run`, `duration` |
-| `--project, -p` / `--global, -g` | Select mode                                                                                |
+| Flag | Description |
+|------|-------------|
+| `--dry-run, -n` | Preview, change nothing |
+| `--force, -f` | Accept a target-name collision only; never overwrites or moves tracked or linked content |
+| `--json` | JSON output: `moved`, `failed` (with `code`), `skipped`, `warnings`, `dry_run`, `duration` |
+| `--project, -p` / `--global, -g` | Select mode |
 
 Agents are not supported (no `--kind`). Refusals use stable codes in `failed[].code`:
 `skill_not_found`, `ambiguous_name`, `dest_exists` (never overwritten), `inside_tracked_repo`,

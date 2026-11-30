@@ -14,7 +14,6 @@ as part of the review.
    Substitute the explicit path, preserving shell quoting. Capture stdout, stderr,
    and the exit status. Audit can consult local configuration and write an audit log;
    account for that when choosing the environment.
-
 2. Validate the JSON report and confirm it covers the requested path. Inspect results,
    severity, rule IDs, locations, `summary.failed`, `summary.scanErrors`, warnings,
    and `incomplete` when present. A HIGH threshold flags HIGH and CRITICAL findings
