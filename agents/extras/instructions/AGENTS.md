@@ -102,7 +102,7 @@ The `writing-tests` skill holds the full guidance. Always in force:
 - Stay on the failing component. When fixing CI, fix only the failures I mention.
 - If a fix requires touching 3+ files, confirm first. Match investigation scope to change size.
 - Change only the repos and files the task names. Another repo, a shared lib, a README or docs section, extra tests, health checks, alerts, logged fields or release notes are proposals: list them and wait.
-- Audits and reviews with tiered findings: present a numbered table (severity, evidence, fix size) and implement only what I pick.
+- Audits and reviews with tiered findings: present a numbered table (severity, evidence, fix size) and implement only what I pick. Exception: `selfreview` of my own diff fixes confirmed BLOCKERs itself and reports WARN and NIT only.
 - One PR/MR per repo per request unless I ask for a split.
 
 ## Context Budget

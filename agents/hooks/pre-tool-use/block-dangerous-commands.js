@@ -41,7 +41,9 @@ const PATTERNS = [
   { level: 'high', id: 'git-force-main', regex: /\bgit\s+push\b(?!.*--force-with-lease)(?=.*(?:--force|-f\b))(?=.*\b(?:main|master)\b)/, reason: 'force push to main/master' },
   { level: 'high', id: 'git-reset-hard', regex: /\bgit\s+reset\s+--hard/,                                                 reason: 'git reset --hard loses uncommitted work' },
   { level: 'high', id: 'git-clean-f',    regex: /\bgit\s+clean\s+(-\w*f|-f)/,                                             reason: 'git clean -f deletes untracked files' },
-  { level: 'high', id: 'chmod-777',      regex: /\bchmod\b.+\b777\b/,                                                     reason: 'chmod 777 is a security risk' },
+  { level: 'high', id: 'git-no-verify',  regex: /\bgit\s+(commit|push)\b.*--no-verify|\bgit\s+commit\b.*\s-n(\s|$)/,         reason: 'skipping git hooks (fix the hook failure instead)' },
+  { level: 'high', id: 'git-add-all',    regex: /\bgit\s+add\s+(.*\s)?(-A|--all|\.)(\s|$|[;&|])/,                           reason: 'git add -A/. stages files you did not touch (stage by path)' },
+  { level: 'high', id: 'chmod-777',     regex: /\bchmod\b.+\b777\b/,                                                     reason: 'chmod 777 is a security risk' },
   { level: 'high', id: 'docker-vol-rm',  regex: /\bdocker\s+volume\s+(rm|prune)/,                                         reason: 'docker volume deletion loses data' },
 
   // STRICT - Cautionary, context-dependent

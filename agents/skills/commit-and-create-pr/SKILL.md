@@ -35,7 +35,7 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 
 - If a ticket ID was given, use it. Otherwise check the branch name and recent commits for one. If the repo's history or template shows tickets are expected and none is known, ask. Otherwise proceed without one.
 - Find the default branch: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` or `glab repo view -F json | jq -r .default_branch`.
-- On the default branch, create `<TICKET>-<short-description>` (e.g. `PROJ-1234-add-local-overrides`), or `<type>/<short-description>` without a ticket, and switch to it. On a feature branch, use it as-is.
+- On the default branch, create a branch named by the convention in `CLAUDE.md` or `AGENTS.md` when one is set. Otherwise `<TICKET>-<short-description>` (e.g. `PROJ-1234-add-local-overrides`), or `<type>/<short-description>` without a ticket, and switch to it. On a feature branch, use it as-is.
 
 ### 2. Pick the template
 

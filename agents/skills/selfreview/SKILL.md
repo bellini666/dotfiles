@@ -13,7 +13,7 @@ Adversarial pass over your own diff before the user sees it.
 2. State the intended change in one sentence. Reviewers A and C get it. Reviewer B does not, so it judges the code without the author's framing.
 3. Spawn reviewers A, B and C **in parallel**, one agent each, every one with the shared brief below. A and B run on `model: "opus"`, C on `model: "sonnet"`. Under ~50 changed lines, spawn one agent that runs all three checklists instead.
 4. If any finding is BLOCKER or WARN, spawn the verifier on `model: "opus"` with those findings. Drop everything it refutes.
-5. Fix every confirmed BLOCKER with the smallest change, then report. A fix that adds a class or new state comes to me first.
+5. Fix every confirmed BLOCKER with the smallest change, then report. WARN and NIT findings are reported only, never fixed without my pick. A fix that adds a class or new state comes to me first.
 
 Skip this for docs-only, config-only, or single-line diffs. When I ask for a whole-repo review, the reviewers cover the repo instead of the diff.
 

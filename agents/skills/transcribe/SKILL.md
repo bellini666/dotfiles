@@ -12,14 +12,14 @@ Local transcription with Whisper on Apple Silicon. No upload, no API key.
 ```sh
 uvx --from mlx-whisper mlx_whisper \
     --model mlx-community/whisper-large-v3-turbo \
-    --output-dir "$SCRATCHPAD" \
+    --output-dir <scratchpad> \
     --output-format txt \
     <audio-file>
 ```
 
 Then read the produced `<basename>.txt` and give the user the transcript inline.
 
-- `--output-dir` defaults to the current directory, so always point it at the scratchpad. Never leave transcript files in the repo.
+- `<scratchpad>` is the session scratchpad directory, the absolute path from the system prompt (`mktemp -d` when the session has none). `--output-dir` defaults to the current directory, so a missing value leaves transcript files in the repo.
 - The model is already in `~/.cache/huggingface/hub`. Use a different one only if asked.
 - Omit `--language` for auto-detect. Pass it (`--language pt`) when the user names the language or when auto-detect returns something implausible.
 - Any format ffmpeg reads works: ogg, m4a, mp3, wav, opus, mp4, mkv.

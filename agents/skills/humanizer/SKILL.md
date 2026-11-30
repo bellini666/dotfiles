@@ -1,6 +1,6 @@
 ---
 name: humanizer
-description: 'Use before posting a PR/MR description, review reply, commit body, changelog entry, code comment, README or doc, and when the user asks to "humanize" text or check whether it sounds AI-generated. Rewrites prose so it reads like a terse engineer wrote it. Never invents facts.'
+description: 'Use when posting a PR/MR description, review reply, commit body, changelog entry, code comment, README or doc, and when the user asks to "humanize" text or check whether it sounds AI-generated. Rewrites prose so it reads like a terse engineer wrote it. Never invents facts.'
 ---
 
 # Humanizer

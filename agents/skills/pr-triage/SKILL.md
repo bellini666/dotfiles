@@ -1,13 +1,14 @@
 ---
 name: pr-triage
 description: Use when the user asks to "triage PRs", "triage pull requests", "sort the open PRs", "find AI slop PRs", "update the triage board", "classify open PRs", or wants open pull requests sorted into a private GitHub Project by next maintainer action (quick win, review, decide, salvage, close), or wants that project set up for an org.
+disable-model-invocation: true
 ---
 
 # PR triage
 
 Sorts open external PRs into a private GitHub Project. Each PR gets a Status lane (Quick win, Review, Decide, Salvage, Close), a confidence, signals, activity dates and a short note that only project members can see. The rubric is `references/rubric.md`.
 
-Claude Code only: classification needs the `pr-triage-classifier` agent from this plugin. If it isn't available, stop and say so; never classify dossiers yourself.
+Claude Code only: classification needs the `pr-triage-classifier` agent, synced alongside this skill. If it isn't available, stop and say so; never classify dossiers yourself.
 
 `T` below means `python3 -I ~/.dotfiles/agents/skills/pr-triage/scripts/triage.py`.
 
