@@ -1,6 +1,6 @@
 ---
 name: prod-script
-description: This skill should be used when writing a script that reads or repairs production data, such as a Django shell audit, backfill, reconciliation, or diagnostic against a live API or database.
+description: Use when writing a script that reads or repairs production data, such as a Django shell audit, backfill, reconciliation, or diagnostic against a live API or database.
 ---
 
 # Production Script

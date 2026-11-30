@@ -1,6 +1,6 @@
 ---
 name: transcribe
-description: This skill should be used when the user asks to transcribe an audio or video file, "what does this audio say", "transcribe this voice message", "get the text from this recording", asks for subtitles or an SRT/VTT file, or attaches an audio file and wants its contents.
+description: Use when the user asks to transcribe an audio or video file, "what does this audio say", "transcribe this voice message", "get the text from this recording", asks for subtitles or an SRT/VTT file, or attaches an audio file and wants its contents.
 ---
 
 # Transcribe Audio

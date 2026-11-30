@@ -1,6 +1,6 @@
 ---
 name: pr-triage
-description: This skill should be used when the user asks to "triage PRs", "triage pull requests", "sort the open PRs", "find AI slop PRs", "update the triage board", "classify open PRs", or wants open pull requests sorted into a private GitHub Project by next maintainer action (quick win, review, decide, salvage, close), or wants that project set up for an org.
+description: Use when the user asks to "triage PRs", "triage pull requests", "sort the open PRs", "find AI slop PRs", "update the triage board", "classify open PRs", or wants open pull requests sorted into a private GitHub Project by next maintainer action (quick win, review, decide, salvage, close), or wants that project set up for an org.
 ---
 
 # PR triage

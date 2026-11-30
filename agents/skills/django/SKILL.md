@@ -1,6 +1,6 @@
 ---
 name: django
-description: This skill should be used when working in a Django project — editing models, writing migrations, touching querysets or the ORM, writing Django tests, or debugging Django-specific behavior. Covers migration discipline, why bulk queryset writes are usually wrong, transaction boundaries, and query-count expectations.
+description: Use when working in a Django project, such as editing models, writing migrations, touching querysets or the ORM, writing Django tests, or debugging Django-specific behavior. Covers migration discipline, why bulk queryset writes are usually wrong, transaction boundaries, and query-count expectations.
 ---
 
 # Django
@@ -72,4 +72,3 @@ Backfills are Python, run in the Django shell or as a data migration, never raw 
 
 - Use **writing-tests** for test structure and naming
 - Use **selfreview** before committing — its ORM reviewer checks this list against the diff
-- Use **fix** for the end-to-end bug workflow

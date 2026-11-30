@@ -1,6 +1,6 @@
 ---
 name: selfreview
-description: This skill should be used when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work", and proactively before committing any non-trivial diff. Runs three parallel review passes over the branch diff (correctness, blast radius, deletions) and verifies findings before fixing.
+description: Use when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work", and proactively before committing any non-trivial diff. Runs three parallel review passes over the branch diff (correctness, blast radius, deletions) and verifies findings before fixing.
 ---
 
 # Self Review

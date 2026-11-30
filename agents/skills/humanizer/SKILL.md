@@ -1,6 +1,6 @@
 ---
 name: humanizer
-description: "Rewrites and drafts prose so it reads like a terse engineer wrote it: PR/MR descriptions, review replies, commit bodies, changelog entries, code comments, READMEs, docs. Use before posting any of those, and when the user asks to humanize text, remove AI writing patterns, make text sound human, or check whether text sounds AI-generated. Strips em dashes, old-behavior narration, fancy vocabulary, negative parallelisms, filler, and chatbot artifacts. Never invents facts."
+description: 'Use before posting a PR/MR description, review reply, commit body, changelog entry, code comment, README or doc, and when the user asks to "humanize" text or check whether it sounds AI-generated. Rewrites prose so it reads like a terse engineer wrote it. Never invents facts.'
 ---
 
 # Humanizer

@@ -1,6 +1,6 @@
 ---
 name: diagrams
-description: This skill should be used when the user asks to explain something visually, "draw", "diagram", "flowchart", "show me how X flows", "sketch the architecture", "visualize the request path", a sequence or state diagram, "a diagram like turbopuffer's docs", an ASCII or text diagram, or asks to fix or extend an existing text diagram. Also use it, even without the word "diagram", when the user asks how components connect or how a request, job or data moves through a system and a picture would explain it better than prose. Draws turbopuffer-style Unicode box-drawing diagrams in a code block. Default for any diagram unless the user names another format (Mermaid, PlantUML, Graphviz, a chart, an image, an artifact or page).
+description: Use when the user asks to "draw", "diagram", "flowchart" or "sketch the architecture", wants a sequence, state or text diagram, asks how components connect or how a request, job or data moves through a system, or asks to fix or extend an existing text diagram. Draws turbopuffer-style Unicode box diagrams in a code block. Default for any diagram unless the user names another format (Mermaid, PlantUML, Graphviz, a chart, an image, a page).
 ---
 
 # Diagrams
