@@ -11,6 +11,7 @@
 "~/.config/opencode/skills" = "agents/skills"
 "~/.agents/plugins/marketplace.json" = "agents/marketplace.json"
 "~/.config/ghostty" = "ghostty"
+"~/.config/rex" = "rex"
 "~/.gitattributes" = "git/gitattributes"
 "~/.gitconfig" = "git/gitconfig"
 "~/.gitignore" = "git/gitignore"
