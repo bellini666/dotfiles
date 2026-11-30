@@ -43,3 +43,8 @@
 (allow file-read* file-write*
     (home-subpath "/Library/Caches/mbx")
 )
+
+;; rex CLI talks to the app's server over this socket.
+(allow network-outbound
+    (remote unix-socket (path-literal (string-append HOME_DIR "/Library/Application Support/rex/server.sock")))
+)
