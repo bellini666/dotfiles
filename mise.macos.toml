@@ -11,6 +11,7 @@
 "brew-cask:font-symbols-only-nerd-font" = "latest"
 "brew-cask:karabiner-elements" = "latest"
 "brew-cask:meetingbar" = "latest"
+"brew-cask:sozercan/repo/kaset" = "latest"
 "brew:ast-grep" = "latest"
 "brew:bottom" = "latest"
 "brew:cheat" = "latest"
