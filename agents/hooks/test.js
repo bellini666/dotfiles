@@ -2,8 +2,12 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
-const { hooks } = require('./hooks.json');
+const { execFileSync, spawnSync } = require('child_process');
+
+const AGENTS_DIR = path.resolve(__dirname, '..');
+const hooks = JSON.parse(
+  execFileSync('yq', ['-o=json', '.hooks.entries.guards.bindings.claude.events', path.join(AGENTS_DIR, 'skillshare.yaml')], { encoding: 'utf8' }),
+);
 
 const cases = [
   ['block-dangerous-commands', 'Bash', { command: 'git reset --hard' }, true],
@@ -182,8 +186,7 @@ for (const [hook, tool_name, tool_input, blocked] of cases) {
   const group = hooks.PreToolUse.find((group) => group.hooks.some((handler) => handler.command.includes(`/${hook}.js`)));
   assert.ok(group && new RegExp(group.matcher).test(tool_name), `${hook} must match ${tool_name}`);
   const handler = group.hooks.find((handler) => handler.command.includes(`/${hook}.js`));
-  const result = spawnSync('sh', ['-c', handler.command], {
-    env: { ...process.env, CLAUDE_PLUGIN_ROOT: path.resolve(__dirname, '..') },
+  const result = spawnSync('sh', ['-c', handler.command.replace('$HOME/.dotfiles/agents', AGENTS_DIR)], {
     input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name, tool_input, cwd: __dirname }),
     encoding: 'utf8',
   });

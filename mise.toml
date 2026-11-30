@@ -1,15 +1,11 @@
 [dotfiles]
 # Sources are relative to this file (~/.dotfiles). Default mode is symlink.
 "~/.config/mise/config.toml" = "mise/config.toml"
-"~/.claude/CLAUDE.md" = "agents/AGENTS.md"
-"~/.config/opencode/AGENTS.md" = "agents/AGENTS.md"
-"~/.codex/AGENTS.md" = "agents/AGENTS.md"
+"~/.config/skillshare/config.yaml" = "agents/skillshare.yaml"
 "~/.claude/settings.json/shared" = { source = "agents/claude.json", merge = true }
 "~/.claude/plugins/claude-hud/config.json" = { source = "agents/claude-hud.json", mode = "copy" }
 "~/.config/opencode/opencode.json" = "agents/opencode.json"
 "~/.codex/config.toml/shared" = { source = "agents/codex.toml", merge = true }
-"~/.config/opencode/skills" = "agents/skills"
-"~/.agents/plugins/marketplace.json" = "agents/marketplace.json"
 "~/.config/ghostty" = "ghostty"
 "~/.config/rex" = "rex"
 "~/.gitattributes" = "git/gitattributes"
@@ -50,12 +46,20 @@ zsh -i -c "antidote update -b"
 
 [tasks.bootstrap]
 description = "Configure agents and the tools that integrate with them"
-depends = ["agents:plugins"]
+depends = ["agents:sync"]
 
-[tasks."agents:plugins"]
-description = "Refresh the shared Codex plugin and its hook trust"
+[tasks."agents:sync"]
+description = "Sync skills, subagents, instructions, hooks and plugins to every agent"
 depends = ["agents:install"]
-run = "node agents/sync-codex-plugin.js"
+run = '''
+set -eu
+skillshare upgrade --skill --force
+skillshare sync --all
+skillshare sync plugins --no-tui -g
+skillshare plugin update --all --no-tui -g
+rex skill setup
+CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
+'''
 
 [tasks."agents:install"]
 description = "Install or update Claude Code and Codex"

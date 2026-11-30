@@ -128,7 +128,7 @@ else
 fi
 
 function claude() {
-  safe claude --permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}" --plugin-dir "${DOTFILES_DIR}/agents" "${@}"
+  safe claude --permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}" "${@}"
 }
 
 function opencode() {

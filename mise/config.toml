@@ -151,6 +151,7 @@ yq = 'latest'
 "github:eugene1g/agent-safehouse" = { version = "latest", asset_pattern = "safehouse.sh", bin = "safehouse", os = [
     "macos",
 ] }
+"github:runkids/skillshare" = 'latest'
 
 # runtimes
 bun = 'latest'

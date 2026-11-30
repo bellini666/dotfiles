@@ -1,0 +1,162 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/runkids/skillshare/main/schemas/config.schema.json
+
+source: ~/.dotfiles/agents/skills
+agents_source: ~/.dotfiles/agents/agents
+extras_source: ~/.dotfiles/agents/extras
+mode: merge
+updates:
+  auto_check: false
+targets:
+  claude:
+    skills:
+      path: ~/.claude/skills
+  claude-sc:
+    agent: claude
+    config_dir: ~/dev/sc/.claude
+  codex:
+    skills:
+      path: ~/.agents/skills
+  opencode:
+    skills:
+      enabled: false
+extras:
+  - name: instructions
+    file: AGENTS.md
+    targets:
+      - path: ~/.claude
+        as: CLAUDE.md
+      - path: ~/.codex
+      - path: ~/.config/opencode
+hooks:
+  entries:
+    guards:
+      enabled: true
+      bindings:
+        claude: &guards
+          events:
+            PreToolUse:
+              - matcher: Bash
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/block-dangerous-commands.js"
+              - matcher: ^(Read|Edit|Write|Bash|Grep|apply_patch)$
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/protect-secrets.js"
+              - matcher: ^(Edit|Write|MultiEdit|Bash|apply_patch)$
+                hooks:
+                  - type: command
+                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint-prose.js"
+        claude-sc: *guards
+    mise-env:
+      enabled: true
+      bindings:
+        claude: &mise-env
+          events:
+            SessionStart:
+              - hooks:
+                  - type: command
+                    command: '[ -n "$CLAUDE_ENV_FILE" ] && echo ''eval "$(mise hook-env -q -s zsh)"'' >> "$CLAUDE_ENV_FILE"; true'
+        claude-sc: *mise-env
+    rtk:
+      enabled: true
+      bindings:
+        claude: &rtk
+          events:
+            PreToolUse:
+              - matcher: Bash
+                hooks:
+                  - type: command
+                    command: rtk hook claude
+        claude-sc: *rtk
+plugins:
+  version: 2
+  packages:
+    claude-code-wakatime:
+      source: https://github.com/wakatime/claude-code-wakatime.git
+      plugin: claude-code-wakatime
+      bindings:
+        claude:
+          source: https://github.com/wakatime/claude-code-wakatime.git
+          plugin: claude-code-wakatime
+        claude-sc:
+          source: https://github.com/wakatime/claude-code-wakatime.git
+          plugin: claude-code-wakatime
+    claude-hud:
+      source: https://github.com/jarrodwatts/claude-hud.git
+      plugin: claude-hud
+      bindings:
+        claude:
+          source: https://github.com/jarrodwatts/claude-hud.git
+          plugin: claude-hud
+        claude-sc:
+          source: https://github.com/jarrodwatts/claude-hud.git
+          plugin: claude-hud
+    gopls-lsp:
+      source: https://github.com/anthropics/claude-plugins-official.git
+      plugin: gopls-lsp
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: gopls-lsp
+        claude-sc:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: gopls-lsp
+    incident-io:
+      source: https://github.com/incident-io/skills/tree/main/plugins/incident-io
+      plugin: incident-io
+      bindings:
+        claude-sc:
+          source: https://github.com/incident-io/skills/tree/main/plugins/incident-io
+          plugin: incident-io
+    lua-lsp:
+      source: https://github.com/anthropics/claude-plugins-official.git
+      plugin: lua-lsp
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: lua-lsp
+    ponytail:
+      source: https://github.com/DietrichGebert/ponytail.git
+      plugin: ponytail
+      bindings:
+        claude:
+          source: https://github.com/DietrichGebert/ponytail.git
+          plugin: ponytail
+        claude-sc:
+          source: https://github.com/DietrichGebert/ponytail.git
+          plugin: ponytail
+    pup:
+      source: https://github.com/datadog-labs/pup.git
+      plugin: pup
+      bindings:
+        claude-sc:
+          source: https://github.com/datadog-labs/pup.git
+          plugin: pup
+    pyright-lsp:
+      source: https://github.com/anthropics/claude-plugins-official.git
+      plugin: pyright-lsp
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: pyright-lsp
+        claude-sc:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: pyright-lsp
+    rust-analyzer-lsp:
+      source: https://github.com/anthropics/claude-plugins-official.git
+      plugin: rust-analyzer-lsp
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: rust-analyzer-lsp
+    typescript-lsp:
+      source: https://github.com/anthropics/claude-plugins-official.git
+      plugin: typescript-lsp
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: typescript-lsp
+        claude-sc:
+          source: https://github.com/anthropics/claude-plugins-official.git
+          plugin: typescript-lsp
