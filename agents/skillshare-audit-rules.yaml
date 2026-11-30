@@ -1,0 +1,4 @@
+rules:
+  # Every personal skill runs python or node on purpose.
+  - id: tier-interpreter
+    enabled: false

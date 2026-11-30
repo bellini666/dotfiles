@@ -2,6 +2,7 @@
 # Sources are relative to this file (~/.dotfiles). Default mode is symlink.
 "~/.config/mise/config.toml" = "mise/config.toml"
 "~/.config/skillshare/config.yaml" = "agents/skillshare.yaml"
+"~/.config/skillshare/audit-rules.yaml" = "agents/skillshare-audit-rules.yaml"
 "~/.claude/settings.json/shared" = { source = "agents/claude.json", merge = true }
 "~/.claude/plugins/claude-hud/config.json" = { source = "agents/claude-hud.json", mode = "copy" }
 "~/.codex/config.toml/shared" = { source = "agents/codex.toml", merge = true }

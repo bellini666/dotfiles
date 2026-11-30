@@ -13,6 +13,7 @@ from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I drops the script dir from sys.path
+sys.dont_write_bytecode = True  # a __pycache__ inside the skill gets synced to agents and fails skillshare audit
 import triage
 
 FIELDS: dict[str, triage.Field] = {
