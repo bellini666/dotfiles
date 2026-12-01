@@ -48,3 +48,10 @@
 (allow network-outbound
     (remote unix-socket (path-literal (string-append HOME_DIR "/Library/Application Support/rex/server.sock")))
 )
+
+;; skillshare keeps its config here and its plugin state, operation lock and log under
+;; .local/state.
+(allow file-read* file-write*
+    (home-subpath "/.config/skillshare")
+    (home-subpath "/.local/state/skillshare")
+)

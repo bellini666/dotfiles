@@ -54,6 +54,16 @@ plugins:
         claude-sc:
           source: https://github.com/jarrodwatts/claude-hud.git
           plugin: claude-hud
+    claude-md-management:
+      source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
+      plugin: claude-md-management
+      bindings:
+        claude:
+          source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
+          plugin: claude-md-management
+        claude-sc:
+          source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
+          plugin: claude-md-management
     incident-io:
       source: https://github.com/incident-io/skills/tree/main/plugins/incident-io
       plugin: incident-io
