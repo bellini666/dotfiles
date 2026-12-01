@@ -31,9 +31,8 @@
 ;; docker CLI plugins, and browser native messaging manifests, which name
 ;; executables Chrome launches.
 ;;
-;; The regex and home prefixes cover mise config because ~ and ~/dev/sc are trust
-;; roots: host mise loads new config under them on `cd`, and its [env] templates
-;; can exec.
+;; The home prefixes cover mise config because ~ is a trust root: host mise
+;; loads new config under it on `cd`, and its [env] templates can exec.
 (deny file-write*
     (home-subpath "/.local/share/mise/installs")
     (home-subpath "/.local/share/mise/shims")
@@ -43,7 +42,6 @@
     (home-subpath "/.local/state/mise/trusted-configs")
     (home-prefix "/.mise")
     (home-prefix "/mise")
-    (regex (string-append "^" HOME_DIR "/dev/(.*/)?(\\.?mise(\\.[^/]+)?\\.toml|\\.?mise(-tasks)?/.*|\\.config/mise/.*)$"))
     (home-subpath "/.cargo/bin")
     (home-prefix "/.cargo/config")
     (home-subpath "/.rustup/toolchains")

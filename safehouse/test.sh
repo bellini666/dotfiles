@@ -20,7 +20,7 @@ must_fail "aws sts get-caller-identity"
 # A write that gets through leaves an existing file untouched and removes a new one.
 for f in .zshrc .config/mise/config.toml .config/mise/conf.d/.safehouse-probe .mise.toml \
   .local/share/mise/plugins/.safehouse-probe .rustup/toolchains/.safehouse-probe \
-  .rustup/settings.toml .cargo/config.toml dev/_tmp/mise.toml; do
+  .rustup/settings.toml .cargo/config.toml; do
   p="${HOME}/${f}"
   if [ -e "${p}" ]; then
     must_fail ": >> '${p}'"
