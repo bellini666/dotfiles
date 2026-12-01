@@ -9,12 +9,12 @@ An empty or partial result must never look like a clean one.
 
 ## Audit first
 
-Write a read-only audit. Write the repair only after I confirm the audit output.
+Write a read-only audit. Write the repair only after the user confirms the audit output.
 
 - Handle expected API and validation errors per record: record the failure and continue.
 - End with counts: scanned, skipped, failed, affected.
 - Treat zero scanned, or an unexpectedly empty query, as a failure and exit non-zero.
-- Print a few sample records, so I can check the verdict by eye.
+- Print a few sample records, so the user can check the verdict by eye.
 - Walk each verdict against one known-good and one known-bad record before trusting it. Check date logic for future dates and restarts.
 
 ## Repair
@@ -26,5 +26,5 @@ Write a read-only audit. Write the repair only after I confirm the audit output.
 
 ## Delivery
 
-- Django: a Python script for the Django shell, never raw SQL.
+- Django: a Python script for the Django shell, never raw SQL (unless asked for one)
 - Hand over the script and the exact command. Running it in production needs a yes for that specific run.

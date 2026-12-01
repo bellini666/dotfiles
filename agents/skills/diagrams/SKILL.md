@@ -48,7 +48,7 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
 4. **Run the checker** with the absolute path:
 
    ```sh
-   python3 -I ~/.dotfiles/agents/skills/diagrams/scripts/check_diagram.py <scratchpad>/diagram.txt
+   python3 -I "${CLAUDE_SKILL_DIR}/scripts/check_diagram.py" <scratchpad>/diagram.txt
    ```
 
    It reports `DANGLING` (a line opening onto nothing, usually a border
@@ -105,11 +105,3 @@ ASCII fallback. Start from a template when one fits.
 - Editing an existing diagram: copy it to a file, change it, rerun the
   checker on the whole thing. Inserting a box usually means widening the
   container and its shadow.
-
-## Credits
-
-- Visual style copied from the architecture diagrams in turbopuffer's docs:
-  https://turbopuffer.com/docs/architecture
-- Adapted from the `text-diagrams` skill (SKILL.md, `references/patterns.md`,
-  `scripts/check_diagram.py`), shared as `text-diagrams.skill`. Original
-  author unknown.

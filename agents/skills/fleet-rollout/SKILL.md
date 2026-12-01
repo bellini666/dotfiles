@@ -21,7 +21,7 @@ Repos outside what the user named go in a separate "proposed" list. A library ch
 
 ## 2. Ledger
 
-Write `$CLAUDE_CONFIG_DIR/_rollouts/<slug>.md` (`~/.claude` when the variable is unset) before starting, one row per approved repo:
+Write a ledger md file in your scratchpad, named after the rollout. It is the source of truth for the rollout's progress. Start with this table:
 
 | Repo | PR  | CI  | Attempts | Needs human |
 | ---- | --- | --- | -------- | ----------- |
@@ -30,9 +30,9 @@ Update it as each subagent reports. It is the source of truth if the session die
 
 ## 3. Rollout
 
-Spawn at most 4 `repo-worker` subagents at a time, one repo each. Each prompt carries the repo path, the exact change, and anything the audit found. The agent definition holds the rest.
+Spawn `repo-worker` subagents, one repo each. Each prompt carries the repo path, the exact change, and anything the audit found. The agent definition holds the rest.
 
-Start the next repo when a slot frees up. Never raise the cap: each subagent runs its own git, ssh, `gh` or `glab` processes.
+If the number of targets is large, spawn them in batches of 5 to 10. Fill the slots as subagents finish, until all are done. Report the ledger and the needs-human list after all is done.
 
 ## 4. Reconcile
 

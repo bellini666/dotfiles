@@ -12,7 +12,7 @@ Detect the forge from `git remote get-url origin`: GitHub uses `gh` and says "PR
 
 - PR descriptions:
   - Be _very concise_. Run the `humanizer` skill over the title and description.
-  - Bullet points and numbered lists, not paragraphs.
+  - A small high-level summary, followed by bullet points and numbered lists, not more paragraphs.
   - High level: say what the PR does in plain, informal words, as you'd tell a teammate. Skip class names, function names and mechanics unless the reader needs them to understand the change.
   - Stick to the PR's own changes. No mention of other PRs in a stack ("merge after #N", "requires !N"), and no "Before merging" section once all its items are done.
   - No "test plan" or "files changed" sections.
@@ -41,7 +41,7 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 
 - Templates live in `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/*.md`, `docs/pull_request_template.md`, or `.gitlab/merge_request_templates/*.md`.
 - With several templates, pick the one matching the work. If `git status` (never `-uall`) shows files under `**/migrations/` and a migration template exists, use it.
-- No template: bullets only.
+- No template: follow the PR rules above.
 
 ### 3. Commit, push, open
 
@@ -52,11 +52,10 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 5. If a PR already exists for the branch (`gh pr view` / `glab mr view`), go to step 4. Otherwise open one against the default branch, title in the commit format, body from the template with `Related to <TICKET>` at the end when there is a ticket, plus the PR footer from `CLAUDE.md` or `AGENTS.md`:
    - GitHub: `gh pr create --base <default> --title ... --body-file <file>`
    - GitLab: `glab mr create --target-branch <default> --title ... --description "$(cat <file>)" --remove-source-branch --yes`
-6. When running as a subagent, don't ask for confirmation: a subagent can't answer `AskUserQuestion`. Report open questions instead.
 
 ### 4. Watch CI
 
 1. Take the full 40-char SHA from `git rev-parse HEAD`.
-2. From inside the repo, run the `deploy-watch` skill's watcher in the background: `<base>/../deploy-watch/scripts/watch-github.sh <sha>` on GitHub, `<base>/../deploy-watch/scripts/watch-gitlab.sh <sha>` on GitLab, where `<base>` is this skill's base directory. Its exit code is the result: 0 success, 1 failed, 2 canceled, 3 no CI appeared, 4 waiting on a manual job or approval, 5 API unreachable, 6 skipped with no jobs run, 7 still running at the 1-hour limit. Only 0 counts as green; report any other non-failure code and stop.
+2. From inside the repo, run the `deploy-watch` skill's watcher in the background: `"${CLAUDE_SKILL_DIR}/../deploy-watch/scripts/watch-github.sh" <sha>` on GitHub, `"${CLAUDE_SKILL_DIR}/../deploy-watch/scripts/watch-gitlab.sh" <sha>` on GitLab. Its exit code is the result: 0 success, 1 failed, 2 canceled, 3 no CI appeared, 4 waiting on a manual job or approval, 5 API unreachable, 6 skipped with no jobs run, 7 still running at the 1-hour limit. Only 0 counts as green; report any other non-failure code and stop.
 3. If the PR intentionally needs an unreleased dependency and the failures come from that, stop and report "waiting on dependency release". On any other failure, read the failed job's log (`gh run view <run-id> --log-failed` or `glab ci trace <job-id>`), fix the root cause, commit, push, and go back to 1. Retry an infra flake once without changes.
 4. Stop after 3 fix rounds and report the failing job, its log excerpt, and the hypothesis.

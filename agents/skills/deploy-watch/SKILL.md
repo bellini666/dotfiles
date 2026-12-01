@@ -6,12 +6,12 @@ argument-hint: <service or PR/MR link> [minutes available]
 
 # Deploy Watch
 
-Read-only. Never change a cluster or deploy (`kubectl`, `helm`, cloud CLIs, rollbacks), and never push a hotfix without my yes.
+Read-only. Never change a cluster or deploy (`kubectl`, `helm`, cloud CLIs, rollbacks), and never push a hotfix without the user's yes.
 
 ## Setup
 
 1. Resolve the service name, environment and namespace from the repo's deploy config (Kubernetes manifests, Helm values, Terraform, the CI deploy job), never from the repo name. Confirm that a query returns data for them before watching.
-2. Take the time budget from my request. Otherwise use 15 minutes.
+2. Take the time budget from the user's request. Otherwise use 15 minutes.
 3. Capture the pre-deploy baseline with the observability tools available in this session (Datadog, Grafana, Prometheus, Sentry, via MCP or CLI): 5xx rate, 401/403 by caller, p95 latency, restarts or unavailable replicas, new error-tracker issues. For auth changes add the token or login grant rate.
 
 ## Watch
