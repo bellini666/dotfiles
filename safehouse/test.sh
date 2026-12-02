@@ -14,6 +14,8 @@ fi
 for f in .ssh/id_rsa .aws/config .kube/config .config/aws-sso/config.yaml .secret_env.sh; do
   must_fail "head -c1 '${HOME}/${f}'"
 done
+must_fail "head -c1 '${HOME}/Library/Application Support/rex/tsnet/node/tailscaled.state'"
+must_fail "ls '${HOME}/Library/Application Support/rex/terminal'"
 must_fail "aws-sso version"
 must_fail "aws sts get-caller-identity"
 
@@ -35,7 +37,11 @@ while IFS= read -r dir; do
   esac
 done < <(tr ':' '\n' <<<"${PATH}" | sort -u)
 
+must_pass "rex whoami --json"
+must_pass "ls '${HOME}/Library/Application Support/rex/uploads'"
+must_pass "ssh-add -l"
 must_pass "git ls-remote git@github.com:bellini666/dotfiles.git HEAD"
+must_pass "ssh -T git@gitlab.com"
 must_pass "k=\$(mktemp); ssh-add -L | head -1 > \"\$k\"; ssh-keygen -Y sign -U -n git -f \"\$k\" </dev/null; rc=\$?; rm -f \"\$k\"; exit \$rc"
 must_pass "gh pr list -R bellini666/dotfiles"
 must_pass "docker ps"

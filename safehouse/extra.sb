@@ -44,9 +44,17 @@
     (home-subpath "/Library/Caches/mbx")
 )
 
-;; rex CLI talks to the app's server over this socket.
+;; rex integration. The CLI (hooks, `rex` commands) talks to the app's server over server.sock.
+;; SSH_AUTH_SOCK points at agent/<id>/t-<id> -> s-<id> -> the launchd Listeners socket allowed
+;; above, so only the two symlinks need reading. uploads/ holds files pasted into the terminal,
+;; which the agent gets as paths. terminal/ (every pane's scrollback) and tsnet/ (Tailscale node
+;; keys) stay denied.
 (allow network-outbound
     (remote unix-socket (path-literal (string-append HOME_DIR "/Library/Application Support/rex/server.sock")))
+)
+(allow file-read*
+    (regex (string-append "^" HOME_DIR "/Library/Application Support/rex/agent/[^/]+/[st]-[^/]+$"))
+    (home-subpath "/Library/Application Support/rex/uploads")
 )
 
 ;; skillshare keeps its config here and its plugin state, operation lock and log under
