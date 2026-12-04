@@ -56,12 +56,16 @@ skillshare plugin add ./plugin-directory --plugin demo --target claude --dry-run
 skillshare plugin add npm:@scope/package --target pi --dry-run --json -g
 ```
 
-`add` accepts a local folder, owner/repo, or HTTPS Git URL. For Pi it also accepts
-`npm:<package>[@version]` (packages listed on pi.dev): Pi downloads it and runs its install
-scripts, so nothing is reviewed first. Given a pi.dev page (`https://pi.dev/packages/<package>`)
+`add` accepts a local folder, owner/repo, or HTTPS Git URL. For Pi and Oh My Pi it also
+accepts `npm:<package>[@version]` (packages listed on pi.dev). Pi downloads it and runs its
+install scripts, so nothing is reviewed first. For Oh My Pi, Skillshare downloads the tarball
+from the public npm registry, verifies its sha512 integrity, previews that copy, and OMP
+installs it like a marketplace plugin (then bun, without install scripts); OMP takes only a
+bare name or an exact version, and `check`/`update` follow npm's latest. Given a pi.dev page (`https://pi.dev/packages/<package>`)
 or a `pi install npm:<package>` command, pass `npm:<package>`; the CLI does not convert them.
-It needs a Pi `--target` (not an account running
-another executable), takes no `--source-ref`, `--entry` or `--plugin`, and `discover` rejects
+It needs a Pi or `omp` `--target` (not a Pi account running
+another executable), takes no `--source-ref` or `--entry` (nor `--plugin`, except to choose
+among several plugins for OMP), and `discover` rejects
 it. Pi keeps one entry per package name; another version replaces it and keeps its extension
 filters, and `update` skips a package pinned to an exact version. `check` compares a
 package added without a version with npm's latest; a range, tag or private registry is left
@@ -108,6 +112,7 @@ skillshare plugin enable demo --target codex --no-tui -g
 
 Enable/disable only select targets for synchronization. Deselecting a managed
 binding removes its installation on the next sync, but keeps the definition.
+A target the package has no binding for fails; add it with `plugin add SOURCE --name NAME --target TARGET`.
 This is not native enable/disable. `sync --all` does not include plugins.
 
 ## Update and remove
@@ -181,7 +186,7 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   settings and `trust.json` are never written and Skillshare never trusts the project. A
   global source with credentials or a query, or a project/global entry it can't read
   exactly, keeps the affected packages read-only.
-- OMP (`omp`): marketplace-backed local/Git plugins use reviewed snapshots and native
+- OMP (`omp`): marketplace-backed local/Git plugins and `npm:` packages use reviewed snapshots and native
   fresh-cache installation with post-operation inventory verification. The reviewed
   runtime destination must also be absent; existing directories and links are never
   replaced. Preview binds that path and install rechecks it. Native 18.6.1+
@@ -195,7 +200,14 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   native ACLs, and interrupted removal can be retried. Do not run native plugin
   mutations concurrently; their writer does not share the adapter lock.
   Updates never run OMP's native upgrade: they remove the scope's registration with the
-  same adapter and install the reviewed commit under a fresh cache identity. An update whose
+  same adapter and install the reviewed commit under a fresh cache identity. The commit is
+  downloaded and checked before the removal, so an unreadable source leaves the old install
+  and fails the update; an install that fails after the removal stays `pending: install` until
+  the next `update` finishes it. Old identities pile up until `skillshare plugin prune
+  --target omp [--dry-run] [--json]` removes the marketplaces, cache folders and snapshots
+  this config created that nothing uses: not named by its plugin state, not installed, and
+  not registered or linked by the user registry, OMP's `project_registries.json` index or a
+  project any Skillshare config installed into. An unreadable registry removes nothing. An update whose
   removal cannot be verified is blocked (`update --all` reports a failed outcome and continues other targets); imported code is not
   upgraded without a reviewed source. Native `.omp-plugin/marketplace.json` catalogs take precedence; Claude catalogs
   are a fallback only when no OMP catalog exists, not when an entry is missing or invalid.
@@ -209,6 +221,14 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   targets: `config_dir` does not redirect its plugin store. Preview never calls native
   `--dry-run`. OMP has no project trust prompt; plugin extensions/tools may execute
   in-process on its next startup. Keep every plugin's resources together.
+  When the plugin's `package.json` lists `dependencies` or `optionalDependencies`,
+  Skillshare runs `bun install --production --omit=peer --ignore-scripts` in OMP's cache
+  folder after installing; no install script runs. bun must be on `PATH`, or the install
+  is blocked. If bun fails, the plugin is removed from that scope again (cache kept); an
+  update has already removed the previous version, so sync again after fixing the cause.
+  `sync`/`update` install missing dependencies in place for a plugin whose cache lacks one
+  its `package.json` lists (earlier installs, interrupted bun runs); a failure leaves the plugin as it was, and a
+  missing bun only adds a note without blocking the sync.
   The target's Extensions tab groups plugins by inspected package root and other
   files by source/scope/directory. Plugin headers use the native package name and
   known manifest version; shared folders are plugin-relative, with full paths in
@@ -329,6 +349,7 @@ When a shared source-managed target changes source, `plugin sync NAME` (or
 `plugin update NAME`) reviews cleanup and replacement together. For OMP, a runtime
 link is treated as about to be freed only when the same plan verifies its old
 installation owns that exact link. Cleanup runs before the replacement installs;
-shared cache and plugin settings are retained. Foreign links, real directories,
+for OMP, the new source is downloaded and checked first, so when it can't be read
+the old installation stays as it was. Shared cache and plugin settings are retained. Foreign links, real directories,
 and competing owners still block replacement. If cleanup or installation fails,
 run sync again to retry the remaining local work.

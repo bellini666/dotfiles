@@ -10,5 +10,6 @@
   "outputStyle": "Concise",
   "skipDangerousModePermissionPrompt": true,
   "agentPushNotifEnabled": true,
-  "idleCompaction": false
+  "idleCompaction": false,
+  "autoCompactEnabled": false
 }
