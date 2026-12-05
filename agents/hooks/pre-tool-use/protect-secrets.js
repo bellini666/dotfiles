@@ -150,7 +150,11 @@ function checkBashCommand(cmd, safetyLevel = SAFETY_LEVEL) {
   for (const allow of ALLOWLIST) {
     if (allow.test(cmd)) return { blocked: false, pattern: null };
   }
-  const normalized = cmd.replace(/\\\r?\n\s*/g, ' ').replace(/\d*>&\d+/g, ' ');
+  // A heredoc body is input text, such as a PR description, not commands.
+  const normalized = cmd
+    .replace(/(<<-?\s*['"]?(\w+)['"]?[^\n]*\n)[\s\S]*?(\n\s*\2\b)/g, '$1$3')
+    .replace(/\\\r?\n\s*/g, ' ')
+    .replace(/\d*>&\d+/g, ' ');
   const stripped = normalized.replace(NON_SECRET_PATH, '');
   const threshold = LEVELS[safetyLevel] || 2;
   for (const p of BASH_PATTERNS) {

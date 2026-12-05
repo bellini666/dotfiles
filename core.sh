@@ -58,84 +58,6 @@ function vi() {
   nvim "${@}"
 }
 
-# safehouse aborts on a grant whose path doesn't exist.
-function _existing_paths() {
-  local p joined=""
-  for p in "${@}"; do
-    [ -e "${p}" ] && joined+=":${p}"
-  done
-  printf '%s' "${joined#:}"
-}
-
-SAFEHOUSE_ADD_DIRS="$(_existing_paths \
-  "${HOME}/.cache/prek" "${HOME}/.cache/ty" "${HOME}/.cache/pnpm" "${HOME}/.cache/helm" \
-  "${HOME}/.cache/huggingface" "${HOME}/.cache/rtk-hook-version-ok" \
-  "${HOME}/Library/Application Support/rtk" \
-  "${HOME}/.wakatime" "${HOME}/.wakatime.cfg" "${HOME}/dev/_tmp")"
-export SAFEHOUSE_ADD_DIRS
-SAFEHOUSE_ADD_DIRS_RO="$(_existing_paths \
-  "${HOME}/Library/Caches/Homebrew" \
-  "${HOME}/.gitconfig" "${HOME}/.gitignore" "${HOME}/.gitattributes" \
-  "${HOME}/.npmrc" "${HOME}/.dotfiles" "/Applications/Ghostty.app" \
-  "${HOME}/dev" "${HOME}/Downloads" "${HOME}/.config/ponytail" \
-  "${HOME}/.config/skillshare" "${HOME}/.local/state/skillshare" "${HOME}/.local/share/skillshare")"
-export SAFEHOUSE_ADD_DIRS_RO
-
-SAFEHOUSE_ENV_PASS="CLAUDE_CONFIG_DIR,CLAUDE_CODE_NO_FLICKER,CLAUDE_CODE_SUBAGENT_MODEL"
-SAFEHOUSE_ENV_PASS+=",DOTFILES_DIR,GIT_SSH,GIT_EDITOR,RIPGREP_CONFIG_PATH,LESS,PAGER,PIP_REQUIRE_VIRTUALENV"
-SAFEHOUSE_ENV_PASS+=",GOPATH,GOBIN,GOROOT,CARGO_HOME,RUSTUP_HOME,RUSTUP_TOOLCHAIN"
-SAFEHOUSE_ENV_PASS+=",DENO_INSTALL_ROOT,PERL_LOCAL_LIB_ROOT,COREPACK_ENABLE_AUTO_PIN"
-SAFEHOUSE_ENV_PASS+=",XDG_DATA_DIRS,TERMINFO,GHOSTTY_RESOURCES_DIR,SENTRY_ACCESS_TOKEN,SENTRY_HOST"
-SAFEHOUSE_ENV_PASS+=",REX_BLOCK,REX_CLIENT"
-# Project mise configs extend these with templates that fail on an undefined var.
-SAFEHOUSE_ENV_PASS+=",SAFEHOUSE_ADD_DIRS,SAFEHOUSE_ADD_DIRS_RO,SAFEHOUSE_ENV_PASS"
-export SAFEHOUSE_ENV_PASS
-
-SAFEHOUSE_ENABLE="docker,playwright-chrome,ssh,shell-init"
-
-if [ "$(uname -s)" = "Darwin" ]; then
-  function safe() {
-    local args=()
-    local rest="${SAFE_PROFILES:-}"
-
-    # zsh doesn't word-split unquoted variables, so walk the colons by hand.
-    while [ -n "${rest}" ]; do
-      args+=(--append-profile="${rest%%:*}")
-      case "${rest}" in
-      *:*) rest="${rest#*:}" ;;
-      *) rest="" ;;
-      esac
-    done
-
-    # Last so a project profile can't override it. Opening on ~ means full access.
-    if [ "$(pwd -P)" != "${HOME}" ]; then
-      args+=(--append-profile="${DOTFILES_DIR}/safehouse/deny.sb")
-    fi
-
-    local child_env=()
-    if [ -n "${SAFE_CHILD_ENV:-}" ]; then
-      child_env=("${SAFE_CHILD_ENV}")
-    fi
-
-    env "${child_env[@]}" safehouse --enable="${SAFEHOUSE_ENABLE}${SAFE_ENABLE:+,${SAFE_ENABLE}}" \
-      --append-profile="${DOTFILES_DIR}/safehouse/extra.sb" \
-      "${args[@]}" -- "${@}"
-  }
-else
-  # safehouse wraps sandbox-exec, which only exists on macOS.
-  function safe() {
-    command "${@}"
-  }
-fi
-
-function claude() {
-  safe claude --permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}" "${@}"
-}
-
-function codex() {
-  safe codex --ask-for-approval never --sandbox danger-full-access "${@}"
-}
-
 if [ "${_DEFAULTS_SOURCED}" = "1" ]; then
   return
 fi
@@ -172,6 +94,9 @@ fi
 if [ -d "${HOME}/.rd/bin/" ]; then
   export PATH=${HOME}/.rd/bin/:${PATH}
 fi
+
+# First, so the nono wrappers in bin/ shadow the real claude and codex.
+export PATH=${DOTFILES_DIR}/bin:${PATH}
 
 export EDITOR=nvim
 export GIT_SSH=ssh

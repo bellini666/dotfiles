@@ -35,10 +35,10 @@ Then read the produced `<basename>.txt` and give the user the transcript inline.
 ## Failure Modes
 
 `RuntimeError: [metal::Device] Unable to build metal library from source` with
-`monolithic_metal.pcm: Operation not permitted` means the safehouse profile is
-missing its `(allow file-issue-extension ...)` grant for `/var/folders`. Fix
-`~/.dotfiles/safehouse/extra.sb` and start a new shell. Do not fall back to a
-CPU backend to work around it.
+`monolithic_metal.pcm: Operation not permitted` means the nono sandbox has no
+GPU access. `~/.dotfiles/nono/agent.json` must keep `"allow_gpu": true`; ask the
+user to fix it and start a new session. Do not fall back to a CPU backend to
+work around it.
 
 A transcript of pure repeated phrases usually means silence or music, not speech.
 Check the audio length before rerunning with different settings.

@@ -8,9 +8,10 @@
 "~/.codex/config.toml/shared" = { source = "agents/codex.toml", merge = true }
 "~/.config/ghostty" = "ghostty"
 "~/.config/rex" = "rex"
-"~/.gitattributes" = "git/gitattributes"
+"~/.config/git/attributes" = "git/gitattributes"
+"~/.config/git/ignore" = "git/gitignore"
+"~/.config/nono/profiles/agent.json" = "nono/agent.json"
 "~/.gitconfig" = "git/gitconfig"
-"~/.gitignore" = "git/gitignore"
 "~/.config/kitty" = "kitty"
 "~/.pdbrc.py" = "python/pdbrc.py"
 "~/.config/starship.toml" = "starship/starship.toml"
@@ -53,6 +54,8 @@ description = "Sync skills, subagents, instructions, hooks and plugins to every 
 depends = ["agents:install"]
 run = '''
 set -eu
+# Admin tasks call the real agent CLIs, not the nono wrappers in bin/.
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.dotfiles/bin" | paste -sd: -)
 skillshare upgrade --skill --force
 skillshare sync --all
 skillshare hooks sync --trust -g
@@ -62,6 +65,10 @@ if command -v rex >/dev/null; then
     CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
   fi
 fi
+# --fetch-only: skillshare installs the packs' plugins, so nono must not wire them in too.
+for pack in nolabs-ai/claude nolabs-ai/codex; do
+  nono pull --fetch-only --force "$pack"
+done
 skillshare sync plugins --no-tui -g
 skillshare plugin update --all --no-tui -g
 '''
@@ -70,6 +77,8 @@ skillshare plugin update --all --no-tui -g
 description = "Install or update Claude Code and Codex"
 run = '''
 set -eu
+# Admin tasks call the real agent CLIs, not the nono wrappers in bin/.
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.dotfiles/bin" | paste -sd: -)
 agent_install_dir=$(mktemp -d)
 trap 'rm -rf "$agent_install_dir"' EXIT
 

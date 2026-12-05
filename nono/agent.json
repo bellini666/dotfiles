@@ -1,0 +1,153 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/main/crates/nono-cli/data/nono-profile.schema.json",
+  "meta": {
+    "name": "agent",
+    "description": "Personal additions stacked on the nolabs-ai/claude and nolabs-ai/codex packs"
+  },
+  "groups": {
+    "include": [
+      "mise_manager",
+      "bun_runtime",
+      "rtk_state",
+      { "name": "user_caches_linux", "when": "linux" }
+    ]
+  },
+  "security": {
+    "ipc_mode": "full"
+  },
+  "allow_gpu": true,
+  "unsafe_macos_seatbelt_rules": [
+    "(allow ipc-posix-shm-write-unlink)",
+    "(allow mach-register (global-name-regex #\"^(org\\.chromium\\.Chromium|com\\.google\\.Chrome|com\\.google\\.chrome\\.for\\.testing)\\.MachPortRendezvousServer\\.\") (global-name-regex #\"^(org\\.chromium|com\\.google\\.Chrome|com\\.google\\.chrome\\.for\\.testing)\\.crashpad\\.child_port_handshake\\.\"))"
+  ],
+  "linux": {
+    "af_unix_mediation": "pathname"
+  },
+  "filesystem": {
+    "allow": [
+      "$HOME/.go/pkg/mod",
+      "$HOME/.cargo/registry",
+      "$HOME/.cargo/git",
+      "$HOME/.npm",
+      "$HOME/.bun/install/cache",
+      { "path": "$HOME/Library/pnpm/store", "when": "macos" },
+      { "path": "$HOME/.local/share/pnpm/store", "when": "linux" },
+      "$HOME/.wakatime/claude-code",
+      "$HOME/.wakatime/ai-sqlite",
+      "$HOME/.config/ponytail/band",
+      { "path": "$HOME/Library/Application Support/rtk", "when": "macos" }
+    ],
+    "allow_file": [
+      "$HOME/.ssh/known_hosts",
+      "$HOME/.wakatime/offline_heartbeats.bdb",
+      "$HOME/.wakatime/claude-code.log",
+      "$HOME/.wakatime/wakatime.log",
+      "$HOME/.wakatime/wakatime-internal.cfg",
+      "$HOME/.wakatime/wakatime-internal-ai-parsing.json"
+    ],
+    "read": [
+      "$HOME/.dotfiles",
+      "$HOME/Downloads",
+      "$HOME/.wakatime",
+      "$HOME/.config/ponytail",
+      "$HOME/.config/skillshare",
+      "$HOME/.local/state/skillshare",
+      "$HOME/.local/share/skillshare",
+      "$HOME/.config/gh",
+      "$HOME/.config/glab-cli",
+      {
+        "path": "$HOME/Library/Application Support/rex/agent",
+        "when": "macos"
+      },
+      {
+        "path": "$HOME/Library/Application Support/rex/uploads",
+        "when": "macos"
+      },
+      {
+        "path": "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions",
+        "when": "macos"
+      }
+    ],
+    "read_file": [
+      "$HOME/.ssh/config",
+      "$HOME/.wakatime.cfg",
+      "$HOME/.zshenv",
+      "$HOME/.zshrc",
+      "$HOME/.zsh_plugins.txt",
+      "$HOME/.zsh_plugins.zsh"
+    ],
+    "bypass_protection": [
+      "$HOME/.ssh/config",
+      "$HOME/.ssh/known_hosts",
+      "$HOME/.zshenv",
+      "$HOME/.zshrc"
+    ],
+    "unix_socket": [
+      {
+        "path": "$HOME/Library/Application Support/rex/server.sock",
+        "when": "macos"
+      }
+    ],
+    "deny": [
+      { "path": "$HOME/.local/share/mise/installs/aws-sso", "when": "macos" }
+    ]
+  },
+  "environment": {
+    "allow_vars": [
+      "PATH",
+      "HOME",
+      "USER",
+      "LOGNAME",
+      "SHELL",
+      "PWD",
+      "TERM",
+      "TERM_PROGRAM",
+      "TERM_PROGRAM_VERSION",
+      "TERMINFO",
+      "COLORTERM",
+      "GHOSTTY_*",
+      "LANG",
+      "LC_*",
+      "TZ",
+      "TMPDIR",
+      "XDG_*",
+      "SSH_AUTH_SOCK",
+      "EDITOR",
+      "VISUAL",
+      "PAGER",
+      "LESS",
+      "MANPATH",
+      "GIT_EDITOR",
+      "GIT_SSH",
+      "DOTFILES_DIR",
+      "RIPGREP_CONFIG_PATH",
+      "HOMEBREW_*",
+      "MISE_*",
+      "__MISE_*",
+      "VIRTUAL_ENV",
+      "PIP_REQUIRE_VIRTUALENV",
+      "GOPATH",
+      "GOBIN",
+      "GOROOT",
+      "CARGO_HOME",
+      "RUSTUP_HOME",
+      "RUSTUP_TOOLCHAIN",
+      "DENO_INSTALL_ROOT",
+      "PERL_LOCAL_LIB_ROOT",
+      "COREPACK_ENABLE_AUTO_PIN",
+      "CLAUDE_CONFIG_DIR",
+      "CLAUDE_CODE_*",
+      "CODEX_HOME",
+      "REX_*",
+      "OSC7577_TOKEN",
+      "NONO_ALLOW",
+      "NONO_READ",
+      "NONO_ENV_PASS",
+      "NONO_EXTENDS"
+    ],
+    "set_vars": {
+      "AGENT_SANDBOX": "nono",
+      "__MISE_REQUIRE_EXPLICIT_TRUST": "1"
+    }
+  }
+}

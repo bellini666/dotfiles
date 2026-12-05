@@ -71,6 +71,19 @@ plugins:
         claude-sc:
           source: https://github.com/incident-io/skills/tree/main/plugins/incident-io
           plugin: incident-io
+    nono:
+      source: https://github.com/nolabs-ai/nono-packs/tree/main/claude
+      plugin: nono
+      bindings:
+        claude:
+          source: https://github.com/nolabs-ai/nono-packs/tree/main/claude
+          plugin: nono
+        claude-sc:
+          source: https://github.com/nolabs-ai/nono-packs/tree/main/claude
+          plugin: nono
+        codex:
+          source: https://github.com/nolabs-ai/nono-packs/tree/main/codex
+          plugin: nono
     ponytail:
       source: https://github.com/DietrichGebert/ponytail.git
       plugin: ponytail

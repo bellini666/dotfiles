@@ -89,7 +89,7 @@ Applies to comments, docstrings, commit bodies, PR/MR descriptions, review repli
 
 ## Sandbox
 
-Sessions run inside `agent-safehouse`, which restricts access to a safe subset of the host filesystem and environment.
+Sessions run inside a [nono](https://nono.sh) sandbox (`AGENT_SANDBOX=nono`), which restricts access to a safe subset of the host filesystem and environment. The profile is `~/.dotfiles/nono/agent.json`, on top of the `nolabs-ai/claude` or `nolabs-ai/codex` pack. `nono why --self --path <path> --op read` explains a denial.
 
 When a task needs a path outside that set, say so up front and hand over the exact command instead of retrying. Never widen the sandbox yourself; ask.
 

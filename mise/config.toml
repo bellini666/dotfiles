@@ -14,7 +14,7 @@ credential_command = "gh auth token"
 uvx = true
 
 [settings.python]
-uv_venv_auto = true
+uv_venv_auto = "create|source"
 
 [settings.npm]
 package_manager = "bun"
@@ -69,6 +69,7 @@ marksman = 'latest'
 mr-boxington = 'latest'
 nats-server = 'latest'
 neovim = 'nightly'
+nono = 'latest'
 octosql = 'latest'
 ollama = 'latest'
 pdm = 'latest'
@@ -147,9 +148,6 @@ yq = 'latest'
 "cargo:tuicr" = 'latest'
 
 # github-release tools
-"github:eugene1g/agent-safehouse" = { version = "latest", asset_pattern = "safehouse.sh", bin = "safehouse", os = [
-    "macos",
-] }
 "github:runkids/skillshare" = 'latest'
 
 # runtimes

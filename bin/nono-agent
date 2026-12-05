@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Runs claude or codex (the name this was invoked as) inside nono.
+#
+# It is a PATH executable, not a shell function, because Rex restarts `claude --resume <id>`
+# by PATH lookup and skips functions. macOS uses `nono wrap`, which execs into the agent so Rex
+# sees it with the shell as parent. Linux uses `nono run`: wrap can't mediate Unix sockets there.
+#
+# Extra grants, comma-separated: NONO_ALLOW (read+write paths), NONO_READ (read-only paths),
+# NONO_ENV_PASS (variable names or globs), NONO_EXTENDS (profile names or .json files).
+set -eo pipefail
+
+name=$(basename "$0")
+self_dir=$(cd "$(dirname "$0")" && pwd -P)
+
+real=""
+IFS=: read -ra path_dirs <<<"${PATH}"
+for dir in "${path_dirs[@]}"; do
+  [ "${dir}" -ef "${self_dir}" ] && continue
+  if [ -x "${dir}/${name}" ] && [ ! -d "${dir}/${name}" ]; then
+    real="${dir}/${name}"
+    break
+  fi
+done
+if [ -z "${real}" ]; then
+  echo "${name}: no ${name} on PATH besides ${self_dir}" >&2
+  exit 127
+fi
+
+# Setup commands manage the agent's own install and config, which the sandbox keeps read-only.
+case "${name}:${1:-}" in
+claude:update | claude:install | claude:plugin | claude:mcp | claude:doctor | \
+  codex:login | codex:logout | codex:mcp | codex:plugin)
+  exec "${real}" "$@"
+  ;;
+esac
+
+agent_args=()
+case "${name}" in
+claude)
+  case " $* " in
+  *" --permission-mode"* | *" --dangerously-skip-permissions "*) ;;
+  *) agent_args=(--permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}") ;;
+  esac
+  ;;
+codex)
+  # --no-daemon keeps the app server, which runs the tools, inside the sandbox.
+  agent_args=(--no-daemon --ask-for-approval never --sandbox danger-full-access)
+  ;;
+esac
+
+if [ -n "${AGENT_SANDBOX:-}" ]; then
+  exec "${real}" "${agent_args[@]}" "$@"
+fi
+
+# Rex may start the shell without the prompt hook that loads project env (NONO_* from mise).
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise hook-env -q -s bash)"
+fi
+
+cwd=$(pwd -P)
+home=$(cd "${HOME}" && pwd -P)
+case "${home}" in
+"${cwd}" | "${cwd%/}"/*)
+  echo "${name}: refusing to sandbox ${cwd}, which is your home or above it" >&2
+  exit 1
+  ;;
+esac
+
+# nono's --extends and a profile's extends take names only, so a generated profile carries the
+# per-session parts; a file in NONO_EXTENDS is copied next to it and resolved as a sibling.
+# One directory per launch: Rex restores many panes at once, and a shared file would be rewritten
+# while another nono reads it.
+profile_root="${TMPDIR:-/tmp}/nono-agent-$(id -u)"
+mkdir -m 700 "${profile_root}" 2>/dev/null || [ -d "${profile_root}" ]
+if [ -L "${profile_root}" ] || [ ! -O "${profile_root}" ]; then
+  echo "${name}: ${profile_root} is not a directory owned by you" >&2
+  exit 1
+fi
+find "${profile_root}" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} +
+profile_dir=$(mktemp -d "${profile_root}/XXXXXX")
+
+extends="\"nolabs-ai/${name}\",\"agent\""
+IFS=, read -ra entries <<<"${NONO_EXTENDS:-}"
+for p in "${entries[@]}"; do
+  if [ -f "${p}" ]; then
+    base=$(basename "${p}" .json)
+    case "${base}" in
+    agent | session)
+      echo "${name}: NONO_EXTENDS file ${p} would replace the ${base} profile; rename it" >&2
+      exit 1
+      ;;
+    esac
+    cp "${p}" "${profile_dir}/${base}.json"
+    p="${base}"
+  fi
+  if [[ ! "${p}" =~ ^[A-Za-z0-9@/._-]*$ ]]; then
+    echo "${name}: invalid NONO_EXTENDS entry: ${p}" >&2
+    exit 1
+  fi
+  if [ -n "${p}" ]; then
+    extends+=",\"${p}\""
+  fi
+done
+
+vars=""
+IFS=, read -ra entries <<<"${NONO_ENV_PASS:-}"
+for v in "${entries[@]}"; do
+  [ -z "${v}" ] && continue
+  if [[ ! "${v}" =~ ^[A-Za-z_*][A-Za-z0-9_*]*$ ]]; then
+    echo "${name}: invalid NONO_ENV_PASS entry: ${v}" >&2
+    exit 1
+  fi
+  vars+="${vars:+,}\"${v}\""
+done
+
+environment=""
+if [ -n "${vars}" ]; then
+  environment=",\"environment\":{\"allow_vars\":[${vars}]}"
+fi
+printf '{"meta":{"name":"agent-session"},"extends":[%s]%s}\n' "${extends}" "${environment}" \
+  >"${profile_dir}/session.json"
+
+args=(--profile "${profile_dir}/session.json" --allow-cwd)
+
+if [ -n "${SSH_AUTH_SOCK:-}" ] && [ -S "${SSH_AUTH_SOCK}" ]; then
+  args+=(--allow-unix-socket "${SSH_AUTH_SOCK}")
+fi
+
+if [ "${name}" = claude ] && [ -n "${CLAUDE_CONFIG_DIR:-}" ] && [ "${CLAUDE_CONFIG_DIR}" != "${HOME}/.claude" ]; then
+  args+=(--allow "${CLAUDE_CONFIG_DIR}" --allow "${CLAUDE_CONFIG_DIR}.lock")
+fi
+
+# nono ignores NONO_ALLOW once any --allow flag is passed, so the wrapper expands it itself.
+IFS=, read -ra entries <<<"${NONO_ALLOW:-}"
+for p in "${entries[@]}"; do
+  if [ -d "${p}" ]; then
+    args+=(--allow "${p}")
+  elif [ -n "${p}" ]; then
+    args+=(--allow-file "${p}")
+  fi
+done
+
+IFS=, read -ra entries <<<"${NONO_READ:-}"
+for p in "${entries[@]}"; do
+  if [ -d "${p}" ]; then
+    args+=(--read "${p}")
+  elif [ -n "${p}" ]; then
+    args+=(--read-file "${p}")
+  fi
+done
+
+if [ "$(uname -s)" = Darwin ]; then
+  mode=wrap
+else
+  mode=run
+fi
+
+# nono wrap can't run the pack's before-hook (nolabs-ai/nono#2411), so this creates the TMPDIR
+# its ensure-dirs.sh would.
+if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
+  mkdir -p "${HOME}/.claude"
+  for dir in "${HOME}/.claude/tmp" "${HOME}/.claude/tmp/claude-$(id -u)"; do
+    mkdir -m 700 "${dir}" 2>/dev/null || true
+    if [ -L "${dir}" ] || [ ! -O "${dir}" ]; then
+      echo "${name}: ${dir} is not a directory owned by you" >&2
+      exit 1
+    fi
+    chmod 700 "${dir}"
+  done
+fi
+
+exec nono "${mode}" "${args[@]}" -- "${real}" "${agent_args[@]}" "$@"

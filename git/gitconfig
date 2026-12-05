@@ -7,8 +7,6 @@
 
 [core]
     editor = nvim
-    excludesfile = ~/.gitignore
-    attributesfile = ~/.gitattributes
 
 [diff]
     noprefix = true
