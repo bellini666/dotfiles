@@ -26,10 +26,13 @@ if [ -z "${real}" ]; then
   exit 127
 fi
 
-# Setup commands manage the agent's own install and config, which the sandbox keeps read-only.
-case "${name}:${1:-}" in
-claude:update | claude:install | claude:plugin | claude:mcp | claude:doctor | \
-  codex:login | codex:logout | codex:mcp | codex:plugin)
+# Host-side admin commands: updates write the install dir, logins open a browser, and skillshare
+# drives plugin and mcp through the native CLIs. `claude mcp serve` exposes Claude's tools, so it
+# stays sandboxed.
+case "${name}:${1:-}:${2:-}" in
+claude:mcp:serve) ;;
+claude:update:* | claude:install:* | claude:plugin:* | claude:mcp:* | claude:doctor:* | \
+  codex:login:* | codex:logout:* | codex:mcp:* | codex:plugin:*)
   exec "${real}" "$@"
   ;;
 esac
@@ -38,18 +41,31 @@ agent_args=()
 case "${name}" in
 claude)
   case " $* " in
-  *" --permission-mode"* | *" --dangerously-skip-permissions "*) ;;
+  " mcp serve "* | *" --permission-mode"* | *" --dangerously-skip-permissions "*) ;;
   *) agent_args=(--permission-mode "${CLAUDE_PERMISSION_MODE:-bypassPermissions}") ;;
   esac
   ;;
 codex)
-  # --no-daemon keeps the app server, which runs the tools, inside the sandbox.
-  agent_args=(--no-daemon --ask-for-approval never --sandbox danger-full-access)
+  # --no-daemon keeps the app server, which runs the tools, inside the sandbox. `codex exec` ignores
+  # the top-level approval flag, so it gets the externally-sandboxed bypass after the subcommand.
+  if [ "${1:-}" = exec ]; then
+    shift
+    set -- exec --dangerously-bypass-approvals-and-sandbox "$@"
+    agent_args=(--no-daemon)
+  else
+    agent_args=(--no-daemon --ask-for-approval never --sandbox danger-full-access)
+  fi
   ;;
 esac
 
+# A project's mise env can export AGENT_SANDBOX on the host, so trust it only where $HOME is
+# unwritable, which holds inside every session.
 if [ -n "${AGENT_SANDBOX:-}" ]; then
-  exec "${real}" "${agent_args[@]}" "$@"
+  if probe=$(mktemp "${HOME}/.nono-agent-probe.XXXXXX" 2>/dev/null); then
+    rm -f "${probe}"
+  else
+    exec "${real}" "${agent_args[@]}" "$@"
+  fi
 fi
 
 # Rex may start the shell without the prompt hook that loads project env (NONO_* from mise).
@@ -69,8 +85,11 @@ esac
 # nono's --extends and a profile's extends take names only, so a generated profile carries the
 # per-session parts; a file in NONO_EXTENDS is copied next to it and resolved as a sibling.
 # One directory per launch: Rex restores many panes at once, and a shared file would be rewritten
-# while another nono reads it.
-profile_root="${TMPDIR:-/tmp}/nono-agent-$(id -u)"
+# while another nono reads it. Sessions can write TMPDIR, so the profiles live outside it; nono
+# reads them only at startup.
+state_home="${XDG_STATE_HOME:-${HOME}/.local/state}"
+mkdir -p "${state_home}"
+profile_root="${state_home}/nono-agent"
 mkdir -m 700 "${profile_root}" 2>/dev/null || [ -d "${profile_root}" ]
 if [ -L "${profile_root}" ] || [ ! -O "${profile_root}" ]; then
   echo "${name}: ${profile_root} is not a directory owned by you" >&2
@@ -117,7 +136,13 @@ environment=""
 if [ -n "${vars}" ]; then
   environment=",\"environment\":{\"allow_vars\":[${vars}]}"
 fi
-printf '{"meta":{"name":"agent-session"},"extends":[%s]%s}\n' "${extends}" "${environment}" \
+
+# Claude Code's find wrapper passes -samefile on these two dirs, and bfs aborts when it can't stat them.
+seatbelt=""
+if [ "$(uname -s)" = Darwin ]; then
+  seatbelt=",\"unsafe_macos_seatbelt_rules\":[\"(allow file-read-metadata (literal \\\"${home}/Library/Containers\\\") (literal \\\"${home}/Library/Group Containers\\\"))\"]"
+fi
+printf '{"meta":{"name":"agent-session"},"extends":[%s]%s%s}\n' "${extends}" "${environment}" "${seatbelt}" \
   >"${profile_dir}/session.json"
 
 args=(--profile "${profile_dir}/session.json" --allow-cwd)

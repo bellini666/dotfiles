@@ -46,6 +46,11 @@ if [[ "${antidote_dir}" != "" ]]; then
   source ${zsh_plugins}.zsh
 fi
 
+# zsh-eza aliases ls to eza, which lists nothing without a path argument inside the agent sandbox.
+if [ -n "${AGENT_SANDBOX:-}" ]; then
+  unalias ls 2>/dev/null
+fi
+
 if command -v fzf &>/dev/null; then
   source <(fzf --zsh)
 fi

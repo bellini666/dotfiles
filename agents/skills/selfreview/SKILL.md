@@ -1,6 +1,6 @@
 ---
 name: selfreview
-description: Use when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work". Runs a correctness pass (the built-in code-review skill) alongside blast-radius, simplifier and instruction-compliance reviewers over the branch diff, and verifies findings before fixing.
+description: Use when the user asks to "self review", "review my changes", "review this diff", "check this before I commit", or "review your own work". Runs a correctness pass (the built-in code-review skill) alongside blast-radius, simplifier and instruction-compliance reviewers over the branch diff, and verifies findings before fixing. Prefer it over code-review or ponytail-review for the agent's own local changes: it runs code-review itself.
 ---
 
 # Self Review
@@ -14,7 +14,7 @@ Adversarial pass over your own diff before the user sees it.
 3. Spawn reviewers B, C and D **in the background**, one agent each, all with the shared brief below. B runs on `model: "opus"`, C and D on `model: "sonnet"`. Under ~50 changed lines, spawn one agent that runs all three checklists instead.
 4. While they run, do the correctness pass in the foreground: invoke the `code-review` skill with args `high`. Always pass the level, because the skill otherwise reuses the last one the user typed. It reviews the working tree against the base and verifies its own findings; carry them into the table as `code-review`, verified. When that skill is not available (Codex, older Claude Code), spawn Reviewer A on `model: "opus"` alongside B and C instead.
 5. Verify every BLOCKER and WARN from B, C, D, or A: one verifier per BLOCKER and one for all WARNs together, all on `model: "opus"` and in parallel. Drop everything they refute.
-6. Fix every confirmed BLOCKER with the smallest change, then report. WARN and NIT findings are reported only, never fixed without the user's pick. A fix that adds a class or new state goes to the user first.
+6. Fix every confirmed BLOCKER with the smallest change, then report. Invoking this skill is approval for those fixes. WARN and NIT findings are reported only, never fixed without the user's pick. A fix that adds a class or new state goes to the user first.
 
 Skip this for docs-only, config-only, or single-line diffs. When the user asks for a whole-repo review, the reviewers cover the repo instead of the diff.
 
@@ -63,7 +63,7 @@ Given the stated intent, what in the diff should not exist?
 - Comments the diff adds that restate the code, narrate the change, describe old behavior, or head a section. Mechanical check for the narration cases:
 
   ```bash
-  git diff <merge-base> | grep '^+[^+]' | cut -c2- | node "${CLAUDE_SKILL_DIR}/../humanizer/scripts/prose-lint.js" --mode comment
+  git diff <merge-base> | grep '^+[^+]' | cut -c2- | node <humanizer skill dir>/scripts/prose-lint.js --mode comment
   ```
 
 - Every changed file, repo, doc, README section, test, logged field, alert, or health check the intent doesn't require. Each one is a revert.

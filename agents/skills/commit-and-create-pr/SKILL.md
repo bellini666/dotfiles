@@ -15,12 +15,11 @@ Detect the forge from `git remote get-url origin`: GitHub uses `gh` and says "PR
   - A small high-level summary, followed by bullet points and numbered lists, not more paragraphs.
   - High level: say what the PR does in plain, informal words, as you'd tell a teammate. Skip class names, function names and mechanics unless the reader needs them to understand the change.
   - Stick to the PR's own changes. No mention of other PRs in a stack ("merge after #N", "requires !N"), and no "Before merging" section once all its items are done.
-  - No "test plan" or "files changed" sections.
+  - Without a repo template: no "test plan" or "files changed" sections.
 - When a PR must merge after another:
   - GitLab: set an MR dependency from the dependent MR's repo: `glab api -X POST "projects/:id/merge_requests/<iid>/blocks?blocking_merge_request_id=<blocker id>"`. The blocker id is the global `.id` from `glab api "projects/<url-encoded path>/merge_requests/<blocker iid>"`, not its iid, and the blocker may live in another project.
   - GitHub: base the dependent PR on the blocker's branch (`gh pr create --base <blocker branch>`) when both are in the same repo. Across repos, there is no native dependency: ask the user how to track it.
-- One PR per repo. Never split unless asked.
-- Fill in the repo's PR template. No literal placeholders such as `<ticket-id>`: ask, or create the ticket when told to.
+- Fill in the repo's PR template and keep its headings, including a test plan section. No literal placeholders such as `<ticket-id>`: ask, or create the ticket when told to.
 - Ticket keys stay out of PR titles. `Related to <TICKET>` carries them.
 - Never mark a commit or PR title as breaking (`!`, `BREAKING CHANGE`) unless the user confirmed it: release tooling such as semantic-release cuts a major from it.
 - Don't run tests before pushing. The targeted tests already ran during the work; CI runs the rest.
@@ -56,6 +55,6 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 ### 4. Watch CI
 
 1. Take the full 40-char SHA from `git rev-parse HEAD`.
-2. From inside the repo, run the `deploy-watch` skill's watcher in the background: `"${CLAUDE_SKILL_DIR}/../deploy-watch/scripts/watch-github.sh" <sha>` on GitHub, `"${CLAUDE_SKILL_DIR}/../deploy-watch/scripts/watch-gitlab.sh" <sha>` on GitLab. Its exit code is the result: 0 success, 1 failed, 2 canceled, 3 no CI appeared, 4 waiting on a manual job or approval, 5 API unreachable, 6 skipped with no jobs run, 7 still running at the 1-hour limit. Only 0 counts as green; report any other non-failure code and stop.
+2. From inside the repo, run the `deploy-watch` skill's watcher in the background by its absolute path under that skill's base directory (a sibling of this one): `<deploy-watch dir>/scripts/watch-github.sh <sha>` on GitHub, `<deploy-watch dir>/scripts/watch-gitlab.sh <sha>` on GitLab. The script reads the repo from the current directory. Its exit code is the result: 0 success, 1 failed, 2 canceled, 3 no CI appeared, 4 waiting on a manual job or approval, 5 API unreachable, 6 skipped with no jobs run, 7 still running at the 1-hour limit. Only 0 counts as green; report any other non-failure code and stop.
 3. If the PR intentionally needs an unreleased dependency and the failures come from that, stop and report "waiting on dependency release". On any other failure, read the failed job's log (`gh run view <run-id> --log-failed` or `glab ci trace <job-id>`), fix the root cause, commit, push, and go back to 1. Retry an infra flake once without changes.
 4. Stop after 3 fix rounds and report the failing job, its log excerpt, and the hypothesis.

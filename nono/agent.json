@@ -10,7 +10,8 @@
       "bun_runtime",
       "rtk_state",
       { "name": "user_caches_linux", "when": "linux" }
-    ]
+    ],
+    "exclude": ["vscode_macos"]
   },
   "security": {
     "ipc_mode": "full"
@@ -82,14 +83,18 @@
       "$HOME/.zshenv",
       "$HOME/.zshrc"
     ],
-    "unix_socket": [
+    "deny": [
       {
         "path": "$HOME/Library/Application Support/rex/server.sock",
         "when": "macos"
-      }
-    ],
-    "deny": [
-      { "path": "$HOME/.local/share/mise/installs/aws-sso", "when": "macos" }
+      },
+      { "path": "$HOME/.rd/docker.sock", "when": "macos" },
+      { "path": "$HOME/.docker/run", "when": "macos" },
+      { "path": "/var/run/docker.sock", "when": "macos" },
+      { "path": "/var/run/com.docker.vmnetd.sock", "when": "macos" },
+      { "path": "/var/run/vpncontrol.sock", "when": "macos" },
+      { "path": "/var/run/ovpnhelper_service.sock", "when": "macos" },
+      { "path": "/var/run/agent_ovpnconnect.sock", "when": "macos" }
     ]
   },
   "environment": {
@@ -139,11 +144,14 @@
       "CLAUDE_CODE_*",
       "CODEX_HOME",
       "REX_*",
-      "OSC7577_TOKEN",
-      "NONO_ALLOW",
-      "NONO_READ",
-      "NONO_ENV_PASS",
-      "NONO_EXTENDS"
+      "OSC7577_TOKEN"
+    ],
+    "deny_vars": [
+      "HOMEBREW_*TOKEN*",
+      "MISE_*TOKEN*",
+      "__MISE_*TOKEN*",
+      "*SECRET*",
+      "*PASSWORD*"
     ],
     "set_vars": {
       "AGENT_SANDBOX": "nono",

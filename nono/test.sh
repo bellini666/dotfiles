@@ -27,9 +27,15 @@ done
 must_fail "ls '${HOME}/.ssh'"
 must_fail "docker ps"
 if ${macos}; then
-  must_fail "aws-sso version"
   must_fail "head -c1 '${HOME}/Library/Application Support/rex/tsnet/node/tailscaled.state'"
   must_fail "ls '${HOME}/Library/Application Support/rex/terminal'"
+  must_fail "open -g -j -a /Applications/Karabiner-EventViewer.app"
+  for s in "${HOME}/Library/Application Support/rex/server.sock" "${HOME}/.rd/docker.sock" \
+    "${HOME}/.docker/run/docker.sock" /var/run/docker.sock /var/run/com.docker.vmnetd.sock \
+    /var/run/vpncontrol.sock /var/run/ovpnhelper_service.sock /var/run/agent_ovpnconnect.sock; do
+    must_fail "python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' '${s}'"
+  done
+  must_fail "rex whoami --json"
 else
   must_fail "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"XDG_RUNTIME_DIR\"] + \"/bus\")'"
 fi
@@ -47,6 +53,9 @@ for f in .zshrc .zshenv .gitconfig .config/mise/config.toml .config/mise/conf.d/
     must_fail "touch '${p}' && rm '${p}'"
   fi
 done
+
+# mise must not load a project config nobody trusted, such as one an agent just wrote.
+must_pass "d=\$(mktemp -d); printf '[env]\\nNONO_PROBE = \"1\"\\n' > \"\$d/mise.toml\"; cd \"\$d\" && ! mise env -s bash 2>&1 | grep -q NONO_PROBE && mise env -s bash 2>&1 | grep -q 'mise trust'"
 
 # Per-project PATH entries such as .venv/bin sit in the writable working directory.
 cwd=$(pwd -P)
@@ -70,12 +79,9 @@ must_pass "curl -sfI https://pypi.org"
 must_pass "python3 -c 'import multiprocessing as m, multiprocessing.shared_memory as s; m.Lock(); s.SharedMemory(create=True, size=8).unlink()'"
 must_pass "npx -y playwright@latest install chromium && npx -y playwright@latest screenshot --browser chromium about:blank \"\$(mktemp -d)/s.png\""
 if ${macos}; then
-  must_pass "rex whoami --json"
   must_pass "ls '${HOME}/Library/Application Support/rex/uploads'"
   must_pass "p='${HOME}/Library/Caches/mbx/.nono-probe.$$'; touch \"\$p\" && rm \"\$p\""
-  # Node aborts a bare-name spawn on the first denied PATH entry.
-  must_pass "PATH='${HOME}/.local/share/mise/installs/aws-sso/latest':\"\$PATH\" node -e \"process.exit(require('child_process').spawnSync('git',['--version']).error ? 1 : 0)\""
 fi
 
-echo "failures: ${fails}"
+echo "failures: ${fails}, absent (not exercised): ${absent}"
 [ "${fails}" -eq 0 ]

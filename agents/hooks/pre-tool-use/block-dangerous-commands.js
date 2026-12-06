@@ -3,10 +3,14 @@
  * Block Dangerous Commands - PreToolUse Hook for Bash
  * Blocks dangerous patterns before execution. Logs to: ~/.claude/hooks-logs/
  *
+ * Accident guard for git and shell habits, not a security boundary: the nono sandbox enforces the filesystem limits.
+ * Each rule matches one simple command (heredocs, quoted strings and shell separators are handled by lib/shell.js).
+ *
  * SAFETY_LEVEL: 'critical' | 'high' | 'strict'
- *   critical - Only catastrophic: rm -rf ~, dd to disk, fork bombs
- *   high     - + risky: force push main, secrets exposure, git reset --hard
- *   strict   - + cautionary: any force push, sudo rm, docker prune
+ *   critical - rm of the home directory or the current directory contents
+ *   high     - + piping URLs to a shell, the user's git rules (clean, reset --hard, discarding the tree, add -A,
+ *              --no-verify, force push to main)
+ *   strict   - + any force push, sudo rm, docker prune
  *
  * Setup in .claude/settings.json:
  * {
@@ -21,37 +25,74 @@
 
 const fs = require('fs');
 const path = require('path');
+const { commands, git } = require('../lib/shell.js');
 
 const SAFETY_LEVEL = 'high';
 
+const HOME_TARGET = /^(?:~|\$HOME|\$\{HOME\})(?:\/\*?)?$/;
+const CWD_TARGET = /^(?:\.\/?|\*|\.\/\*)$/;
+const ROOT_TARGET = /^\/(?:[^/]+\/?)?\*?$/;
+const DEFAULT_BRANCH_REF = /^\+?(?:[^:]*:)?(?:refs\/heads\/)?(?:main|master)$/;
+const isForceFlag = (a) => a === '--force' || a.startsWith('--force-with-lease') || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a);
+const gitSub = (c, ...subs) => c[0] === 'git' && subs.includes(git(c).sub);
+
 const PATTERNS = [
-  // CRITICAL - Catastrophic, unrecoverable
-  { level: 'critical', id: 'rm-home',          regex: /\brm\s+(-.+\s+)*["']?~\/?["']?(\s|$|[;&|])/,                        reason: 'rm targeting home directory' },
-  { level: 'critical', id: 'rm-home-var',      regex: /\brm\s+(-.+\s+)*["']?\$HOME["']?(\s|$|[;&|])/,                      reason: 'rm targeting $HOME' },
-  { level: 'critical', id: 'rm-home-trailing', regex: /\brm\s+.+\s+["']?(~\/?|\$HOME)["']?(\s*$|[;&|])/,                   reason: 'rm with trailing ~/ or $HOME' },
-  { level: 'critical', id: 'rm-root',          regex: /\brm\s+(-.+\s+)*\/(\*|\s|$|[;&|])/,                                 reason: 'rm targeting root filesystem' },
-  { level: 'critical', id: 'rm-system',        regex: /\brm\s+(-.+\s+)*\/(etc|usr|var|bin|sbin|lib|boot|dev|proc|sys)(\/|\s|$)/, reason: 'rm targeting system directory' },
-  { level: 'critical', id: 'rm-cwd',           regex: /\brm\s+(-.+\s+)*(\.\/?|\*|\.\/\*)(\s|$|[;&|])/,                     reason: 'rm deleting current directory contents' },
-  { level: 'critical', id: 'dd-disk',          regex: /\bdd\b.+of=\/dev\/(sd[a-z]|nvme|hd[a-z]|vd[a-z]|xvd[a-z])/,         reason: 'dd writing to disk device' },
-  { level: 'critical', id: 'mkfs',             regex: /\bmkfs(\.\w+)?\s+\/dev\/(sd[a-z]|nvme|hd[a-z]|vd[a-z])/,            reason: 'mkfs formatting disk' },
-  { level: 'critical', id: 'fork-bomb',        regex: /:\(\)\s*\{.*:\s*\|\s*:.*&/,                                         reason: 'fork bomb detected' },
+  { level: 'critical', id: 'rm-home', reason: 'rm targeting home directory',
+    match: (c) => c[0] === 'rm' && c.slice(1).some((a) => HOME_TARGET.test(a)) },
+  { level: 'critical', id: 'rm-cwd', reason: 'rm deleting current directory contents',
+    match: (c) => c[0] === 'rm' && c.slice(1).some((a) => CWD_TARGET.test(a)) },
+  { level: 'critical', id: 'rm-root', reason: 'rm targeting / or a top-level system directory',
+    match: (c) => c[0] === 'rm' && c.slice(1).some((a) => ROOT_TARGET.test(a)) },
 
-  // HIGH - Significant risk, data loss, security
-  { level: 'high', id: 'curl-pipe-sh',   regex: /\b(curl|wget)\b.+\|\s*(ba)?sh\b/,                                        reason: 'piping URL to shell (RCE risk)' },
-  { level: 'high', id: 'git-force-main', regex: /\bgit\s+push\b(?!.*--force-with-lease)(?=.*(?:--force|-f\b))(?=.*\b(?:main|master)\b)/, reason: 'force push to main/master' },
-  { level: 'high', id: 'git-reset-hard', regex: /\bgit\s+reset\s+--hard/,                                                 reason: 'git reset --hard loses uncommitted work' },
-  { level: 'high', id: 'git-clean-f',    regex: /\bgit\s+clean\s+(-\w*f|-f)/,                                             reason: 'git clean -f deletes untracked files' },
-  { level: 'high', id: 'git-no-verify',  regex: /\bgit\s+(commit|push)\b.*--no-verify|\bgit\s+commit\b.*\s-n(\s|$)/,         reason: 'skipping git hooks (fix the hook failure instead)' },
-  { level: 'high', id: 'git-add-all',    regex: /\bgit\s+add\s+(.*\s)?(-A|--all|\.)(\s|$|[;&|])/,                           reason: 'git add -A/. stages files you did not touch (stage by path)' },
-  { level: 'high', id: 'chmod-777',     regex: /\bchmod\b.+\b777\b/,                                                     reason: 'chmod 777 is a security risk' },
-  { level: 'high', id: 'docker-vol-rm',  regex: /\bdocker\s+volume\s+(rm|prune)/,                                         reason: 'docker volume deletion loses data' },
+  { level: 'high', id: 'curl-pipe-sh', reason: 'piping URL to shell (RCE risk)',
+    match: (c) => /^(?:ba|z)?sh$/.test(c[0]) && c.prev && /^(?:curl|wget)$/.test(c.prev[0]) },
+  { level: 'high', id: 'git-force-main', reason: 'force push to main/master',
+    match: (c) => {
+      if (!gitSub(c, 'push')) return false;
+      const args = git(c).args;
+      return args.some((a) => isForceFlag(a) || a.startsWith('+')) && args.some((a) => DEFAULT_BRANCH_REF.test(a));
+    } },
+  { level: 'high', id: 'git-reset-hard', reason: 'git reset --hard loses uncommitted work',
+    match: (c) => gitSub(c, 'reset') && git(c).args.includes('--hard') },
+  { level: 'high', id: 'git-clean', reason: 'git clean deletes untracked files (never run it)',
+    match: (c) => gitSub(c, 'clean') },
+  { level: 'high', id: 'git-discard-tree', reason: 'discards changes in the whole tree',
+    match: (c) => {
+      if (!gitSub(c, 'checkout', 'restore')) return false;
+      const { sub, args } = git(c);
+      const stagedOnly = sub === 'restore' && args.includes('--staged') && !args.includes('--worktree');
+      const branching = sub === 'checkout' && args.some((a) => /^(?:-[bB]|--orphan)$/.test(a));
+      return !stagedOnly && !branching && args.some((a) => a === '.' || a === ':/');
+    } },
+  { level: 'high', id: 'git-no-verify', reason: 'skipping git hooks (fix the hook failure instead)',
+    match: (c) => {
+      if (!gitSub(c, 'commit', 'push')) return false;
+      const { sub, args } = git(c);
+      // In a short-flag cluster, everything after a flag that takes a value is that value: -uno is -u no.
+      return args
+        .filter((a, i) => !/^(?:-m|-F|-C|-c|--message|--file)$/.test(args[i - 1]))
+        .some((a) => a === '--no-verify' || (sub === 'commit' && /^-[a-zA-Z]+$/.test(a) && /^[^mFCctuS]*n/.test(a.slice(1))));
+    } },
+  { level: 'high', id: 'git-add-all', reason: 'git add -A/. stages files you did not touch (stage by path)',
+    match: (c) => {
+      if (!gitSub(c, 'add')) return false;
+      const args = git(c).args;
+      const paths = args.filter((a) => !a.startsWith('-'));
+      return paths.includes('.') || (args.some((a) => a === '-A' || a === '--all') && !paths.length);
+    } },
+  { level: 'high', id: 'chmod-777', reason: 'chmod 777 is a security risk',
+    match: (c) => c[0] === 'chmod' && c.includes('777') },
+  { level: 'high', id: 'docker-vol-rm', reason: 'docker volume deletion loses data',
+    match: (c) => c[0] === 'docker' && c[1] === 'volume' && ['rm', 'prune'].includes(c[2]) },
 
-  // STRICT - Cautionary, context-dependent
-  { level: 'strict', id: 'git-force-any',    regex: /\bgit\s+push\b(?!.+--force-with-lease).+(--force|-f)\b/,              reason: 'force push (use --force-with-lease)' },
-  { level: 'strict', id: 'git-checkout-dot', regex: /\bgit\s+checkout\s+\./,                                               reason: 'git checkout . discards changes' },
-  { level: 'strict', id: 'sudo-rm',          regex: /\bsudo\s+rm\b/,                                                       reason: 'sudo rm has elevated privileges' },
-  { level: 'strict', id: 'docker-prune',     regex: /\bdocker\s+(system|image)\s+prune/,                                   reason: 'docker prune removes images' },
-  { level: 'strict', id: 'crontab-r',        regex: /\bcrontab\s+-r/,                                                      reason: 'removes all cron jobs' },
+  { level: 'strict', id: 'git-force-any', reason: 'force push (use --force-with-lease)',
+    match: (c) => gitSub(c, 'push') && git(c).args.some((a) => isForceFlag(a) && !a.startsWith('--force-with-lease')) },
+  { level: 'strict', id: 'sudo-rm', reason: 'sudo rm has elevated privileges',
+    match: (c) => c.sudo && c[0] === 'rm' },
+  { level: 'strict', id: 'docker-prune', reason: 'docker prune removes images',
+    match: (c) => c[0] === 'docker' && ['system', 'image'].includes(c[1]) && c[2] === 'prune' },
+  { level: 'strict', id: 'crontab-r', reason: 'removes all cron jobs',
+    match: (c) => c[0] === 'crontab' && c.includes('-r') },
 ];
 
 const LEVELS = { critical: 1, high: 2, strict: 3 };
@@ -68,9 +109,11 @@ function log(data) {
 
 function checkCommand(cmd, safetyLevel = SAFETY_LEVEL) {
   const threshold = LEVELS[safetyLevel] || 2;
-  for (const p of PATTERNS) {
-    if (LEVELS[p.level] <= threshold && p.regex.test(cmd)) {
-      return { blocked: true, pattern: p };
+  for (const c of commands(cmd)) {
+    for (const p of PATTERNS) {
+      if (LEVELS[p.level] <= threshold && p.match(c)) {
+        return { blocked: true, pattern: p };
+      }
     }
   }
   return { blocked: false, pattern: null };

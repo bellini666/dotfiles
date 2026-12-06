@@ -16,7 +16,7 @@ assert.deepStrictEqual(ids('Leverage the robust API.\n', 'commit'), ['fancy-regi
 assert.deepStrictEqual(ids('Bumped dependencies.\n\n- celery 5.5.1 -> 5.5.2\n', 'prose'), []);
 
 assert.deepStrictEqual(ids('GitLab support is out of scope; see #88.\n', 'prose'), []);
-assert.deepStrictEqual(ids('- Retry logic is the same\n', 'prose'), ['what-was-not-done']);
+assert.deepStrictEqual(ids('- Retry logic is untouched\n', 'prose'), ['what-was-not-done']);
 
 assert.deepStrictEqual(ids('This does not mean X. It means Y.\n', 'prose'), ['not-x-but-y']);
 assert.deepStrictEqual(ids('Keyed by `(model, pk)` rather than by instance.\n', 'prose'), []);
@@ -38,4 +38,12 @@ assert.deepStrictEqual(ids('The hard part of the disk failed.\n', 'prose'), []);
 assert.deepStrictEqual(ids('Anything unconfirmed is flagged rather than guessed.\n', 'prose'), ['about-the-document']);
 assert.deepStrictEqual(ids('This section is organized by owner.\n', 'prose'), ['about-the-document']);
 assert.deepStrictEqual(ids('The queue is organized by priority.\n', 'prose'), []);
+
+for (const text of ['Values are preserved across restarts.', 'The response shape is the same for v1 and v2 clients.', '`foo` no longer raises on None.', 'The config is unchanged.']) {
+  for (const mode of ['prose', 'doc']) assert.deepStrictEqual(ids(`${text}\n`, mode), []);
+}
+assert.deepStrictEqual(ids('# no longer raises on None\n', 'comment'), []);
+assert.deepStrictEqual(ids('Previously this crashed. The config is untouched.\n', 'doc'), []);
+assert.deepStrictEqual(ids('Previously this crashed. The config is untouched.\n', 'prose'), ['old-behavior', 'what-was-not-done']);
+assert.deepStrictEqual(ids('Use it \u2014 \u201cnow\u201d. Great question! Leverage it.\n', 'doc'), ['em-dash', 'curly-quotes', 'curly-quotes', 'fancy-register', 'chatbot']);
 console.log('ok');

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * Protect Secrets - PreToolUse Hook for Read|Edit|Write|Bash
- * Prevents reading, modifying, or exfiltrating sensitive files.
+ * Accident guard, not a security boundary: it stops Claude from casually reading or copying secret files.
+ * The nono sandbox is the boundary, so exfiltration and indirect readers (xargs, find -exec) are not covered.
  * Logs to: ~/.claude/hooks-logs/
  *
  * SAFETY_LEVEL: 'critical' | 'high' | 'strict'
  *   critical - SSH keys, AWS creds, .env files only
- *   high     - + secrets files, env dumps, exfiltration attempts
+ *   high     - + secrets files, bare environment dumps
  *   strict   - + database configs, any config that might contain secrets
  *
  * Setup in .claude/settings.json:
@@ -22,6 +23,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { commands, git } = require('../lib/shell.js');
 
 const SAFETY_LEVEL = 'high';
 
@@ -33,8 +35,8 @@ const ALLOWLIST = [
 
 // Committed dev defaults and k8s manifests holding ARNs or SOPS values, never plaintext.
 const NON_SECRET_PATH = /(?<![\w./{},*~-])[~.]?\/?(?:[\w-][\w.-]*\/)*config\/(?:k8s\/(?:[\w-][\w.-]*\/)*secrets\.ya?ml|local\/local\.env)(?=$|[\s"'|;&)])/g;
-// Only reading these paths is safe. Sending them elsewhere stays blocked.
-const READ_PATTERNS = new Set(['cat-env', 'cat-secrets-file', 'source-env']);
+// Only reading these paths is safe. Copying or deleting them stays blocked.
+const READ_VERBS = new Set(['cat', 'source']);
 
 // Sensitive file patterns for Read, Edit, Write tools
 const SENSITIVE_FILES = [
@@ -75,48 +77,31 @@ const SENSITIVE_FILES = [
   { level: 'strict', id: 'curlrc',               regex: /(?:^|\/)\.curlrc$/,                             reason: '.curlrc may contain auth' },
 ];
 
-// Bash patterns that expose or exfiltrate secrets
-const BASH_PATTERNS = [
-  // CRITICAL
-  { level: 'critical', id: 'cat-env',            regex: /\b(cat|less|head|tail|more|bat|view)\s+[^|;&\n]*\.env\b/i,      reason: 'Reading .env file exposes secrets' },
-  { level: 'critical', id: 'cat-ssh-key',        regex: /\b(cat|less|head|tail|more|bat)\s+[^|;]*(id_rsa|id_ed25519|id_ecdsa|id_dsa|\.pem|\.key)\b/i, reason: 'Reading private key' },
-  { level: 'critical', id: 'cat-aws-creds',      regex: /\b(cat|less|head|tail|more)\s+[^|;]*\.aws\/credentials/i,         reason: 'Reading AWS credentials' },
-
-  // HIGH - Environment exposure
-  { level: 'high', id: 'env-dump',               regex: /\bprintenv\b|(?:^|[;&|]\s*)env\s*(?:$|[;&|])/,                    reason: 'Environment dump may expose secrets' },
-  { level: 'high', id: 'echo-secret-var',        regex: /\becho\b[^;|&]*\$\{?[A-Za-z_]*(?:SECRET|KEY|TOKEN|PASSWORD|PASSW|CREDENTIAL|API_KEY|AUTH|PRIVATE)[A-Za-z_]*\}?/i, reason: 'Echoing secret variable' },
-  { level: 'high', id: 'printf-secret-var',      regex: /\bprintf\b[^;|&]*\$\{?[A-Za-z_]*(?:SECRET|KEY|TOKEN|PASSWORD|CREDENTIAL|API_KEY|AUTH|PRIVATE)[A-Za-z_]*\}?/i, reason: 'Printing secret variable' },
-  { level: 'high', id: 'cat-secrets-file',       regex: /\b(cat|less|head|tail|more)\s+[^|;&\n]*(credentials?|secrets?)\.(json|ya?ml|toml)/i, reason: 'Reading secrets file' },
-  { level: 'high', id: 'cat-netrc',              regex: /\b(cat|less|head|tail|more)\s+[^|;]*\.netrc/i,                    reason: 'Reading .netrc credentials' },
-  { level: 'high', id: 'source-env',             regex: /\bsource\s+[^|;&\n]*\.env\b|(?:^|[;&|(\n]\s*)\.\s+[^|;&\n]*\.env\b/i, reason: 'Sourcing .env loads secrets' },
-  { level: 'high', id: 'export-cat-env',         regex: /export\s+.*\$\(cat\s+[^)]*\.env/i,                                reason: 'Exporting secrets from .env' },
-
-  // HIGH - Exfiltration
-  { level: 'high', id: 'curl-upload-env',        regex: /\bcurl\b[^;|&]*(-d\s*@|-F\s*[^=]+=@|--data[^=]*=@)[^;|&]*(\.env|credentials|secrets|id_rsa|\.pem|\.key)/i, reason: 'Uploading secrets via curl' },
-  { level: 'high', id: 'curl-post-secrets',      regex: /\bcurl\b[^;|&]*-X\s*POST[^;|&]*[^;|&]*(\.env|credentials|secrets)/i, reason: 'POSTing secrets via curl' },
-  { level: 'high', id: 'wget-post-secrets',      regex: /\bwget\b[^;|&]*--post-file[^;|&]*(\.env|credentials|secrets)/i,  reason: 'POSTing secrets via wget' },
-  { level: 'high', id: 'scp-secrets',            regex: /(?:^|[;&|(\n])\s*(?:(?:sudo|time|env|command|exec|nohup|if|then|do|while|else)\s+|\w+=\S*\s+)*(?:\S*\/)?scp\s[^;|&]*(\.env|credentials|secrets|id_rsa|\.pem|\.key)[^;|&]+:/i, reason: 'Copying secrets via scp' },
-  { level: 'high', id: 'rsync-secrets',          regex: /\brsync\b[^;|&]*(\.env|credentials|secrets|id_rsa)[^;|&]+:/i,    reason: 'Syncing secrets via rsync' },
-  { level: 'high', id: 'nc-secrets',             regex: /\bnc\b[^;|&]*<[^;|&]*(\.env|credentials|secrets|id_rsa)/i,       reason: 'Exfiltrating secrets via netcat' },
-
-  // HIGH - Copy/move/delete secrets
-  { level: 'high', id: 'cp-env',                 regex: /\bcp\b[^;|&]*\.env\b/i,                                           reason: 'Copying .env file' },
-  { level: 'high', id: 'cp-ssh-key',             regex: /\bcp\b[^;|&]*(id_rsa|id_ed25519|\.pem|\.key)\b/i,                 reason: 'Copying private key' },
-  { level: 'high', id: 'mv-env',                 regex: /\bmv\b[^;|&]*\.env\b/i,                                           reason: 'Moving .env file' },
-  { level: 'high', id: 'rm-ssh-key',             regex: /\brm\b[^;|&]*(id_rsa|id_ed25519|id_ecdsa|authorized_keys)/i,     reason: 'Deleting SSH key' },
-  { level: 'high', id: 'rm-env',                 regex: /\brm\b.*\.env\b/i,                                                 reason: 'Deleting .env file' },
-  { level: 'high', id: 'rm-aws-creds',           regex: /\brm\b[^;|&]*\.aws\/credentials/i,                                reason: 'Deleting AWS credentials' },
-  { level: 'high', id: 'truncate-secrets',       regex: /\btruncate\b.*\.(env|pem|key)\b|(?:^|[;&|]\s*)>\s*\.env\b/i,      reason: 'Truncating secrets file' },
-
-  // HIGH - Process environ
-  { level: 'high', id: 'proc-environ',           regex: /\/proc\/[^/]*\/environ/,                                          reason: 'Reading process environment' },
-  { level: 'high', id: 'xargs-cat-env',          regex: /xargs[^|;&\n]*\b(cat|less|head|tail|more)\b|\.env[^;\n]*\|\s*xargs/i, reason: 'Reading .env via xargs' },
-  { level: 'high', id: 'find-exec-cat-env',      regex: /find\b[^|;&\n]*\.env[^|;&\n]*-exec|find\b[^|;&\n]*-exec[^|;&\n]*\b(cat|less)\b/i, reason: 'Finding and reading .env files' },
-
-  // STRICT
-  { level: 'strict', id: 'grep-password',        regex: /\bgrep\b[^|;]*(-r|--recursive)[^|;]*(password|secret|api.?key|token|credential)/i, reason: 'Grep for secrets may expose them' },
-  { level: 'strict', id: 'base64-secrets',       regex: /\bbase64\b[^|;]*(\.env|credentials|secrets|id_rsa|\.pem)/i,       reason: 'Base64 encoding secrets' },
+const ENV_FILE = /(?:^|\/)[\w.*-]*\.env(?:[.*][\w.*-]*)?$/i;
+const SSH_KEY = /(?:^|\/)\.ssh\/id_(?![^/]*\.pub$)[^/]+$|(?:^|\/)id_(?:rsa|ed25519|ecdsa|dsa)$|\.key$|(?:^|\/)authorized_keys$/i;
+const KINDS = [
+  { id: 'env', level: 'critical', label: '.env file', test: (p) => ENV_FILE.test(p) && !isAllowlisted(p) },
+  { id: 'ssh-key', level: 'critical', label: 'private key', test: (p) => SSH_KEY.test(p) },
+  { id: 'aws-creds', level: 'critical', label: 'AWS credentials', test: (p) => /\.aws\/credentials$/i.test(p) },
+  { id: 'secrets-file', level: 'high', label: 'secrets file', test: (p) => /(?:credentials?|secrets?)\.(?:json|ya?ml|toml)/i.test(p) },
+  { id: 'netrc', level: 'high', label: '.netrc credentials', test: (p) => /(?:^|\/)\.netrc$/.test(p) },
 ];
+const KEY_KINDS = KINDS.slice(0, 3);
+const VERBS = {
+  cat: { label: 'Reading', kinds: KINDS },
+  source: { label: 'Sourcing', kinds: KINDS.slice(0, 1) },
+  cp: { label: 'Copying', kinds: KEY_KINDS },
+  mv: { label: 'Moving', kinds: KEY_KINDS },
+  rm: { label: 'Deleting', kinds: KEY_KINDS },
+  truncate: { label: 'Truncating', kinds: KEY_KINDS },
+};
+
+const READERS = new Set([
+  'cat', 'less', 'more', 'head', 'tail', 'bat', 'batcat', 'view', 'nl', 'tac', 'awk', 'gawk', 'sed', 'rg', 'grep', 'egrep',
+  'fgrep', 'ag', 'ack', 'cut', 'sort', 'uniq', 'strings', 'xxd', 'od', 'hexdump', 'base64', 'jq', 'yq', 'diff', 'cmp',
+]);
+const GIT_READ_SUBS = new Set(['show', 'cat-file', 'diff', 'log', 'blame']);
+const PATTERN_FIRST = new Set(['rg', 'grep', 'egrep', 'fgrep', 'ag', 'ack', 'awk', 'gawk', 'sed', 'jq', 'yq']);
 
 const LEVELS = { critical: 1, high: 2, strict: 3 };
 const EMOJIS = { critical: '\u{1F510}', high: '\u{1F6E1}\uFE0F', strict: '\u26A0\uFE0F' };
@@ -145,21 +130,74 @@ function checkFilePath(filePath, safetyLevel = SAFETY_LEVEL) {
   return { blocked: false, pattern: null };
 }
 
+function findKind(args, kinds, { skipNonSecret }) {
+  for (const arg of args) {
+    // A token can carry a path in several forms: `<.env`, `--file=.env`, `{.env,a}`, `HEAD:.env`.
+    const bare = arg.replace(/^[<>@]+/, '');
+    for (const candidate of [bare, ...bare.split(/[{},=:]/)].filter(Boolean)) {
+      if (skipNonSecret && !candidate.replace(NON_SECRET_PATH, '')) continue;
+      const kind = kinds.find((k) => k.test(candidate));
+      if (kind) return kind;
+    }
+  }
+  return null;
+}
+
+function blockedBy(verb, kind) {
+  return { blocked: true, pattern: { level: kind.level, id: `${verb}-${kind.id}`, reason: `${VERBS[verb].label} ${kind.label}` } };
+}
+
 function checkBashCommand(cmd, safetyLevel = SAFETY_LEVEL) {
   if (!cmd) return { blocked: false, pattern: null };
-  for (const allow of ALLOWLIST) {
-    if (allow.test(cmd)) return { blocked: false, pattern: null };
-  }
-  // A heredoc body is input text, such as a PR description, not commands.
-  const normalized = cmd
-    .replace(/(<<-?\s*['"]?(\w+)['"]?[^\n]*\n)[\s\S]*?(\n\s*\2\b)/g, '$1$3')
-    .replace(/\\\r?\n\s*/g, ' ')
-    .replace(/\d*>&\d+/g, ' ');
-  const stripped = normalized.replace(NON_SECRET_PATH, '');
   const threshold = LEVELS[safetyLevel] || 2;
-  for (const p of BASH_PATTERNS) {
-    if (LEVELS[p.level] <= threshold && p.regex.test(READ_PATTERNS.has(p.id) ? stripped : normalized)) {
-      return { blocked: true, pattern: p };
+  const allowed = (kind) => LEVELS[kind.level] <= threshold;
+
+  for (const c of commands(cmd)) {
+    const [name, ...args] = c;
+    const operands = args.filter((a) => !a.startsWith('-'));
+    let verb = null;
+    let targets = args;
+
+    if (READERS.has(name) && !(name === 'sed' && args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a)))) {
+      verb = 'cat';
+      if (PATTERN_FIRST.has(name)) {
+        const pattern = args.findIndex((a) => /^(?:-e|--regexp|--expression)$/.test(a));
+        targets = pattern >= 0 ? args.filter((_, i) => i !== pattern + 1) : operands.slice(1);
+      }
+    }
+    else if (name === 'source' || name === '.') verb = 'source';
+    else if (name === 'git' && GIT_READ_SUBS.has(git(c).sub)) {
+      verb = 'cat';
+      targets = git(c).args;
+    } else if (name === 'cp' || name === 'mv') {
+      verb = name;
+      targets = operands.slice(0, -1);
+    } else if (name === 'rm' || name === 'truncate') verb = name;
+    else if (/^>/.test(name)) {
+      verb = 'truncate';
+      targets = [name, ...args];
+    }
+
+    if (verb) {
+      const kind = findKind(targets, VERBS[verb].kinds.filter(allowed), { skipNonSecret: READ_VERBS.has(verb) });
+      if (kind) return blockedBy(verb, kind);
+    }
+
+    if (args.some((a) => /\/proc\/[^/]*\/environ/.test(a)) || /\/proc\/[^/]*\/environ/.test(name)) {
+      return { blocked: true, pattern: { level: 'high', id: 'proc-environ', reason: 'Reading process environment' } };
+    }
+
+    const bareDump = !c.piped && (
+      ((name === 'printenv' || name === 'env') && !operands.length) ||
+      (name === 'set' && !args.length) ||
+      (name === 'export' && args.every((a) => a === '-p'))
+    );
+    if (bareDump && threshold >= LEVELS.high) {
+      return { blocked: true, pattern: { level: 'high', id: 'env-dump', reason: 'Environment dump may expose secrets' } };
+    }
+
+    if (threshold >= LEVELS.strict && name === 'grep' && args.some((a) => /^-\w*[rR]|^--recursive/.test(a)) && /password|secret|api.?key|token|credential/i.test(args.join(' '))) {
+      return { blocked: true, pattern: { level: 'strict', id: 'grep-password', reason: 'Grep for secrets may expose them' } };
     }
   }
   return { blocked: false, pattern: null };
@@ -243,7 +281,7 @@ if (require.main === module) {
   main();
 } else {
   module.exports = {
-    SENSITIVE_FILES, BASH_PATTERNS, ALLOWLIST, LEVELS, SAFETY_LEVEL,
+    SENSITIVE_FILES, ALLOWLIST, LEVELS, SAFETY_LEVEL,
     check, checkFilePath, checkBashCommand, checkGrepGlob, isAllowlisted,
   };
 }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/main/crates/nono-cli/data/nono-profile.schema.json",
+  "meta": {
+    "name": "rex",
+    "description": "Reopens the Rex server socket that agent.json denies: NONO_EXTENDS=rex claude"
+  },
+  "filesystem": {
+    "unix_socket": [
+      {
+        "path": "$HOME/Library/Application Support/rex/server.sock",
+        "when": "macos"
+      }
+    ],
+    "bypass_protection": [
+      {
+        "path": "$HOME/Library/Application Support/rex/server.sock",
+        "when": "macos"
+      }
+    ]
+  }
+}

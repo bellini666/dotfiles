@@ -48,7 +48,7 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
 4. **Run the checker** with the absolute path:
 
    ```sh
-   python3 -I "${CLAUDE_SKILL_DIR}/scripts/check_diagram.py" <scratchpad>/diagram.txt
+   python3 -I <this skill's base directory>/scripts/check_diagram.py <scratchpad>/diagram.txt
    ```
 
    It reports `DANGLING` (a line opening onto nothing, usually a border

@@ -117,8 +117,4 @@ export PIP_REQUIRE_VIRTUALENV=true
 # ripgrep
 export RIPGREP_CONFIG_PATH="${DOTFILES_DIR}/rg/ripgreprc"
 
-# python
-export PYTHON_CFLAGS="-march=native -mtune=native"
-export PYTHON_CONFIGURE_OPTS="--enable-shared --enable-optimizations --with-lto"
-
 export _DEFAULTS_SOURCED="1"

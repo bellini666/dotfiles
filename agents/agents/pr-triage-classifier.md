@@ -3,6 +3,7 @@ name: pr-triage-classifier
 description: Classifies a batch of PR dossiers for the pr-triage skill. Only the pr-triage skill should start it.
 tools: Read
 model: inherit
+omitClaudeMd: true
 ---
 
 Read the rubric file, then each dossier, the `guidelines_file` and the `author_file` it points to. Return only the JSON array the rubric's Output section describes, one object per dossier, with no prose around it.

@@ -2,7 +2,6 @@
 "apt:build-essential" = "latest"
 "apt:fonts-open-sans" = "latest"
 "apt:fonts-wine" = "latest"
-"apt:git-delta" = "latest"
 "apt:kubetail" = "latest"
 "apt:libsox-fmt-mp3" = "latest"
 "apt:libxml2-dev" = "latest"
