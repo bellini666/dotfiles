@@ -155,7 +155,8 @@
     ],
     "set_vars": {
       "AGENT_SANDBOX": "nono",
-      "__MISE_REQUIRE_EXPLICIT_TRUST": "1"
+      "__MISE_REQUIRE_EXPLICIT_TRUST": "1",
+      "UV_TOOL_DIR": "$HOME/.cache/uv-sandbox-tools"
     }
   }
 }

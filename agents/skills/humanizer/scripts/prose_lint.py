@@ -30,8 +30,15 @@ class Finding:
 
 
 RULES = [
-    Rule("em-dash", ("comment", "prose", "commit", "doc"), re.compile("\u2014|\\s\u2013\\s")),
-    Rule("curly-quotes", ("prose", "commit", "doc"), re.compile("[\u201c\u201d\u2018\u2019]")),
+    Rule("em-dash", ("comment", "prose", "commit", "doc"), re.compile("\N{EM DASH}|\\s\N{EN DASH}\\s")),
+    Rule(
+        "curly-quotes",
+        ("prose", "commit", "doc"),
+        re.compile(
+            "[\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}"
+            "\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}]"
+        ),
+    ),
     Rule(
         "old-behavior",
         ("comment", "prose"),
