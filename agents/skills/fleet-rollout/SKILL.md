@@ -23,8 +23,8 @@ Repos outside what the user named go in a separate "proposed" list. A library ch
 
 Write a ledger md file in your scratchpad, named after the rollout. It is the source of truth for the rollout's progress. Start with this table:
 
-| Repo | PR  | CI  | Attempts | Needs human |
-| ---- | --- | --- | -------- | ----------- |
+| Repo | PR | CI | Attempts | Needs human |
+| ---- | -- | -- | -------- | ----------- |
 
 Update it as each subagent reports. It is the source of truth if the session dies.
 

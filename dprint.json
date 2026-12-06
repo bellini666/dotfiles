@@ -1,0 +1,4 @@
+{
+  "markdown": {},
+  "plugins": ["https://plugins.dprint.dev/markdown-latest.wasm"]
+}

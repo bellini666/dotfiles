@@ -87,8 +87,8 @@ Receives the BLOCKER and WARN findings, not the intent. For each one, read the c
 
 One table, most severe first:
 
-| #   | Severity | File:line | Finding | Suggestion | Verified |
-| --- | -------- | --------- | ------- | ---------- | -------- |
+| # | Severity | File:line | Finding | Suggestion | Verified |
+| - | -------- | --------- | ------- | ---------- | -------- |
 
 Severity is BLOCKER (ships a bug), WARN (works but violates a convention), or NIT. NITs skip verification.
 `#` numbers rows from 1 so the user can refer to them. Finding and Suggestion are one short sentence each: the problem, then how to fix it. Verified is ✅ when a verifier or `code-review` confirmed it, empty when not checked.
