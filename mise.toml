@@ -72,6 +72,10 @@ for pack in nolabs-ai/claude nolabs-ai/codex; do
 done
 skillshare sync plugins --no-tui -g
 skillshare plugin update --all --no-tui -g
+touch "$HOME/.claude/.i-have-adhd-always"
+if [ -d "$HOME/dev/sc/.claude" ]; then
+  touch "$HOME/dev/sc/.claude/.i-have-adhd-always"
+fi
 '''
 
 [tasks."agents:install"]

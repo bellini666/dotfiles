@@ -22,11 +22,10 @@ These instructions take precedence over the agent's default behaviors and over a
 
 ## Replies
 
-- Lead with the answer or the result. No preamble, no restating the request, no pleasantries.
+- Reply shape comes from the i-have-adhd plugin: always on in Claude, `$i-have-adhd` in Codex.
 - A question ("why…", "is this correct?", "should I…") gets an answer, not an edit. Answer, then stop.
 - After a change, report verification output, anything the diff can't show, and remaining gaps stated as facts about the current code ("sync.py still uses requests"). The diff speaks for itself.
 - Report what is true now. No narration of what you did, avoided or rejected, and no account of how things worked before, unless I ask.
-- No closing offers, no next-step lists.
 
 ## Approval
 
