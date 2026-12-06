@@ -112,15 +112,15 @@ hooks:
               - matcher: Bash
                 hooks:
                   - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/block-dangerous-commands.js"
+                    command: python3 -I -S -X pycache_prefix="$HOME/.cache/agent-hooks" "$HOME/.dotfiles/agents/hooks/pre-tool-use/block_dangerous_commands.py"
               - matcher: ^(Read|Edit|Write|Bash|Grep|apply_patch)$
                 hooks:
                   - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/protect-secrets.js"
+                    command: python3 -I -S -X pycache_prefix="$HOME/.cache/agent-hooks" "$HOME/.dotfiles/agents/hooks/pre-tool-use/protect_secrets.py"
               - matcher: ^(Edit|Write|MultiEdit|Bash|apply_patch)$
                 hooks:
                   - type: command
-                    command: node "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint-prose.js"
+                    command: python3 -I -S -X pycache_prefix="$HOME/.cache/agent-hooks" "$HOME/.dotfiles/agents/hooks/pre-tool-use/lint_prose.py"
         claude-sc: *guards
         codex: *guards
     mise-env:

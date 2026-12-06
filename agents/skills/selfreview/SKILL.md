@@ -63,7 +63,7 @@ Given the stated intent, what in the diff should not exist?
 - Comments the diff adds that restate the code, narrate the change, describe old behavior, or head a section. Mechanical check for the narration cases:
 
   ```bash
-  git diff <merge-base> | grep '^+[^+]' | cut -c2- | node <humanizer skill dir>/scripts/prose-lint.js --mode comment
+  git diff <merge-base> | grep '^+[^+]' | cut -c2- | python3 -I <humanizer skill dir>/scripts/prose_lint.py --mode comment
   ```
 
 - Every changed file, repo, doc, README section, test, logged field, alert, or health check the intent doesn't require. Each one is a revert.

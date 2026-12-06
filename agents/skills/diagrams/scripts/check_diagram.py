@@ -20,16 +20,19 @@ What it reports:
 
 Exit code is 0 when nothing is found, 1 otherwise.
 """
+
 import pathlib
 import sys
 import unicodedata
 
+Issue = tuple[str, int, int, str]
+
 U, D, L, R = 1, 2, 4, 8
 
-ARMS = {}
+ARMS: dict[str, int] = {}
 
 
-def _add(chars, arms):
+def _add(chars: str, arms: int) -> None:
     for ch in chars:
         ARMS[ch] = arms
 
@@ -63,14 +66,14 @@ _add("◀◁◄←", R)
 OPPOSITE = {U: D, D: U, L: R, R: L}
 
 
-def char_at(grid, r, c):
+def char_at(grid: list[str], r: int, c: int) -> str:
     if 0 <= r < len(grid) and 0 <= c < len(grid[r]):
         return grid[r][c]
     return " "
 
 
-def check_block(lines, offset=0):
-    issues = []
+def check_block(lines: list[str], offset: int = 0) -> list[Issue]:
+    issues: list[Issue] = []
     grid = [line.rstrip("\n") for line in lines]
 
     for r, line in enumerate(grid):
@@ -82,7 +85,7 @@ def check_block(lines, offset=0):
 
     for r, line in enumerate(grid):
         for c, ch in enumerate(line):
-            arms = ARMS.get(ch)
+            arms = ARMS.get(ch, 0)
             if not arms:
                 continue
             for arm, (dr, dc) in ((U, (-1, 0)), (D, (1, 0)), (R, (0, 1))):
@@ -93,28 +96,38 @@ def check_block(lines, offset=0):
                 if nb_arms & OPPOSITE[arm]:
                     continue
                 if nb in ARMS:
-                    issues.append((
-                        "ERROR", r, c,
+                    issues.append(
                         (
-                            f"{ch!r} connects {'up' if arm == U else 'down' if arm == D else 'right'}"
-                            f" but neighbour {nb!r} doesn't connect back"
-                        ),
-                    ))
+                            "ERROR",
+                            r,
+                            c,
+                            (
+                                f"{ch!r} connects {'up' if arm == U else 'down' if arm == D else 'right'}"
+                                f" but neighbour {nb!r} doesn't connect back"
+                            ),
+                        )
+                    )
                 elif arm in (U, D):
-                    issues.append((
-                        "DANGLING", r, c,
-                        f"{ch!r} opens {'up' if arm == U else 'down'} onto {nb!r}",
-                    ))
+                    issues.append(
+                        (
+                            "DANGLING",
+                            r,
+                            c,
+                            f"{ch!r} opens {'up' if arm == U else 'down'} onto {nb!r}",
+                        )
+                    )
                 # horizontal lines ending on text are normal (labels set into
                 # borders like "╔═ API ═══╗"), so they are not reported.
     return [(kind, r + offset, c, msg) for kind, r, c, msg in issues]
 
 
-def split_blocks(text):
+def split_blocks(text: str) -> list[tuple[int, list[str]]]:
     lines = text.splitlines()
-    if not any(l.strip().startswith("```") for l in lines):
+    if not any(line.strip().startswith("```") for line in lines):
         return [(0, lines)]
-    blocks, current, start, inside = [], [], 0, False
+    blocks: list[tuple[int, list[str]]] = []
+    current: list[str] = []
+    start, inside = 0, False
     for i, line in enumerate(lines):
         if line.strip().startswith("```"):
             if inside:
@@ -130,9 +143,9 @@ def split_blocks(text):
     return blocks
 
 
-def main():
+def main() -> int:
     text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8") if len(sys.argv) > 1 else sys.stdin.read()
-    all_issues = []
+    all_issues: list[Issue] = []
     fences = [i for i, line in enumerate(text.splitlines()) if line.strip().startswith("```")]
     if len(fences) % 2:
         all_issues.append(("ERROR", fences[-1], 0, "code fence opened here is never closed"))

@@ -38,15 +38,54 @@ SEARCH_GAP = 2.0
 RETRIES = 3
 ITEMS_PER_WRITE = 5
 ABANDONED_DAYS = 90
+CREATE_MUTATION = re.compile(r"^\s*mutation\b.*\bcreate[A-Z]\w*\(", re.DOTALL)
+# Author signal thresholds: anti-slop's 30% merge ratio; a burst is many unrelated repos in a month.
+NEW_ACCOUNT_DAYS = 90
+BURST_PRS_30D = 10
+BURST_REPOS_30D = 5
+MERGE_RATIO_MIN_SAMPLE = 5
+LOW_MERGE_RATIO = 0.3
+REJECTED_HERE_CLOSES = 2
 TEST_PATH = re.compile(r"(^|/)tests?/|(^|/)test_[^/]*$|_test\.[^/]+$")
 SKIPPED_DIFF = re.compile(r"\.lock$|(^|/)(package-lock\.json|pnpm-lock\.yaml)$|\.(snap|ambr)$|(^|/)_*snapshots_*/")
 SUPPORT_PATH = re.compile(rf"{TEST_PATH.pattern}|{SKIPPED_DIFF.pattern}|(^|/)docs?/|\.(md|rst)$|^\.github/")
 BODY_REF = r"(?<![\w/])#(\d+)\b"
-STOPWORDS = frozenset({
-    "the", "and", "for", "with", "from", "into", "when", "that", "this", "not", "are", "was", "use", "add", "adds",
-    "added", "fix", "fixes", "fixed", "support", "allow", "make", "update", "handle", "feat", "chore", "docs",
-    "refactor", "test", "tests", "issue", "bug",
-})
+STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "into",
+        "when",
+        "that",
+        "this",
+        "not",
+        "are",
+        "was",
+        "use",
+        "add",
+        "adds",
+        "added",
+        "fix",
+        "fixes",
+        "fixed",
+        "support",
+        "allow",
+        "make",
+        "update",
+        "handle",
+        "feat",
+        "chore",
+        "docs",
+        "refactor",
+        "test",
+        "tests",
+        "issue",
+        "bug",
+    }
+)
 
 type Option = tuple[str, str]
 type FieldValues = dict[str, str | list[str]]
@@ -62,21 +101,49 @@ STATUSES: dict[str, Option] = {
 }
 CATEGORY_STATUS = {"quick": "Quick win", "review": "Review", "decide": "Decide", "salvage": "Salvage", "close": "Close"}
 # Stamps written before the lane change hold these letters; cards still on the old options stay bot-owned.
-LEGACY_STATUS = {"A": "A · Slop", "B": "B · Salvage?", "C": "C · Quick win", "D": "D · Heavy review", "E": "E · Maintainer-backed"}
+LEGACY_STATUS = {
+    "A": "A · Slop",
+    "B": "B · Salvage?",
+    "C": "C · Quick win",
+    "D": "D · Heavy review",
+    "E": "E · Maintainer-backed",
+}
 CLOSE_REASONS = ("slop", "superseded", "abandoned", "declined")
 CONFIDENCES = ("High", "Medium", "Low")
 WAITING = ("Maintainer", "Author")
 ACCOUNT_SIGNALS = ("new-account", "pr-burst", "low-merge-ratio", "rejected-here", "returning-contributor")
 PR_SIGNALS = (
-    "no-release-file", "no-issue", "ci-failing", "no-tests", "draft", "conflicts", "abandoned",
-    "from-default-branch", "no-maintainer-edits", "competing-pr", "maintainer-approved", "maintainer-commit",
-    "changes-requested", "maintainer-engaged",
+    "no-release-file",
+    "no-issue",
+    "ci-failing",
+    "no-tests",
+    "draft",
+    "conflicts",
+    "abandoned",
+    "from-default-branch",
+    "no-maintainer-edits",
+    "competing-pr",
+    "maintainer-approved",
+    "maintainer-commit",
+    "changes-requested",
+    "maintainer-engaged",
 )
 MECHANICAL_SIGNALS = ACCOUNT_SIGNALS + PR_SIGNALS
 JUDGMENT_SIGNALS = (
-    "cosmetic-churn", "unrelated-changes", "duplicate", "description-mismatch", "templated-cross-repo",
-    "over-engineered", "hard-to-review", "clear-scope", "real-bug", "agreed-feature", "implements-maintainer-design",
-    "conflicts-with-decision", "needs-discussion", "touches-core",
+    "cosmetic-churn",
+    "unrelated-changes",
+    "duplicate",
+    "description-mismatch",
+    "templated-cross-repo",
+    "over-engineered",
+    "hard-to-review",
+    "clear-scope",
+    "real-bug",
+    "agreed-feature",
+    "implements-maintainer-design",
+    "conflicts-with-decision",
+    "needs-discussion",
+    "touches-core",
 )
 A_CONTENT_SIGNALS = {"cosmetic-churn", "unrelated-changes", "duplicate", "description-mismatch"}
 A_ACCOUNT_SIGNALS = {"pr-burst", "low-merge-ratio", "rejected-here", "templated-cross-repo"}
@@ -88,13 +155,16 @@ NOTE_PARTS = (("why", "Why", 180), ("risk", "Risk", 80), ("next", "Next", 50))
 
 
 def options(names: tuple[str, ...], color: str = "GRAY") -> dict[str, Option]:
-    return {name: (color, "") for name in names}
+    return dict.fromkeys(names, (color, ""))
 
 
 FIELDS: dict[str, tuple[str, dict[str, Option] | None]] = {
     "Status": ("SINGLE_SELECT", STATUSES),
     "Confidence": ("SINGLE_SELECT", {"High": ("GREEN", ""), "Medium": ("YELLOW", ""), "Low": ("RED", "")}),
-    "Alt lane": ("SINGLE_SELECT", {name: (color, "") for name, (color, _) in STATUSES.items() if name in CATEGORY_STATUS.values()}),
+    "Alt lane": (
+        "SINGLE_SELECT",
+        {name: (color, "") for name, (color, _) in STATUSES.items() if name in CATEGORY_STATUS.values()},
+    ),
     "Waiting on": ("SINGLE_SELECT", {"Maintainer": ("BLUE", ""), "Author": ("GRAY", "")}),
     "Size": ("SINGLE_SELECT", options(SIZES)),
     "Signals": ("MULTI_SELECT", options(MECHANICAL_SIGNALS) | options(JUDGMENT_SIGNALS, "PURPLE")),
@@ -105,8 +175,19 @@ FIELDS: dict[str, tuple[str, dict[str, Option] | None]] = {
     "Bot verdict": ("SINGLE_SELECT", {name: (color, "") for name, (color, _) in STATUSES.items()}),
     "Triage stamp": ("TEXT", None),
 }
-TABLE_FIELDS = ("Title", "Repository", "Status", "Confidence", "Alt lane", "Size", "Waiting on", "Signals", "Notes",
-                "Author active", "Maintainer active")
+TABLE_FIELDS = (
+    "Title",
+    "Repository",
+    "Status",
+    "Confidence",
+    "Alt lane",
+    "Size",
+    "Waiting on",
+    "Signals",
+    "Notes",
+    "Author active",
+    "Maintainer active",
+)
 VIEWS = (
     ("Board", "board", "is:open", TABLE_FIELDS, "Author active", "desc"),
     ("All open", "table", "is:open", TABLE_FIELDS, "Author active", "desc"),
@@ -115,10 +196,22 @@ VIEWS = (
     ("Decide", "table", "is:open status:Decide", TABLE_FIELDS, "Author active", "desc"),
     ("Close queue", "table", "is:open status:Close", TABLE_FIELDS, "Author active", "asc"),
     ("Stale", "table", "is:open -status:Close", TABLE_FIELDS, "Author active", "asc"),
-    ("Maintainer-backed", "table", "is:open signals:maintainer-approved,maintainer-commit,agreed-feature,implements-maintainer-design",
-     TABLE_FIELDS, "Maintainer active", "asc"),
-    ("Merge-ready", "table", "is:open signals:maintainer-approved -signals:ci-failing,conflicts,draft,no-release-file",
-     TABLE_FIELDS, "Maintainer active", "asc"),
+    (
+        "Maintainer-backed",
+        "table",
+        "is:open signals:maintainer-approved,maintainer-commit,agreed-feature,implements-maintainer-design",
+        TABLE_FIELDS,
+        "Maintainer active",
+        "asc",
+    ),
+    (
+        "Merge-ready",
+        "table",
+        "is:open signals:maintainer-approved -signals:ci-failing,conflicts,draft,no-release-file",
+        TABLE_FIELDS,
+        "Maintainer active",
+        "asc",
+    ),
     ("Low confidence", "table", "is:open confidence:Low", (*TABLE_FIELDS, "Bot verdict"), "Confidence", "asc"),
 )
 README_TEMPLATE = """Private PR triage board, filled by the `pr-triage` skill.
@@ -138,9 +231,13 @@ WORKFLOWS = {
     "Pull request merged": "set Status to Done",
     "Auto-archive items": "filter `is:closed updated:<@today-14d`",
 }
-UNVERIFIABLE = """The API can't read these; check them once in the project UI:
+UNVERIFIABLE = (
+    """The API can't read these; check them once in the project UI:
 - Settings > Manage access: base role "No access".
-- Workflows: """ + "; ".join(f"{name}: {what}" for name, what in WORKFLOWS.items()) + """; Auto-add: filter `is:pr is:open`."""
+- Workflows: """
+    + "; ".join(f"{name}: {what}" for name, what in WORKFLOWS.items())
+    + """; Auto-add: filter `is:pr is:open`."""
+)
 
 FIELD_NAME = "field { ... on ProjectV2FieldCommon { name } }"
 ITEM_FIELDS = f"""
@@ -159,9 +256,12 @@ ISSUE_FIELDS = f"{ITEM_COMMON} state stateReason"
 LINKED_PR_FIELDS = f"{ITEM_COMMON} state merged"
 DISCUSSION_FIELDS = f"{ITEM_COMMON} closed stateReason"
 RELATED_FIELDS = f"""
-  ... on Issue {{ number url title state stateReason createdAt repository {{ nameWithOwner }} labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
-  ... on PullRequest {{ number url title state merged createdAt repository {{ nameWithOwner }} labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
-  ... on Discussion {{ number url title closed stateReason createdAt repository {{ nameWithOwner }} labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
+  ... on Issue {{ number url title state stateReason createdAt repository {{ nameWithOwner }}
+    labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
+  ... on PullRequest {{ number url title state merged createdAt repository {{ nameWithOwner }}
+    labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
+  ... on Discussion {{ number url title closed stateReason createdAt repository {{ nameWithOwner }}
+    labels(first: 10) {{ nodes {{ name }} }} {COMMENTS} }}
 """
 CLOSER = "timelineItems(itemTypes: CLOSED_EVENT, last: 1) { nodes { ... on ClosedEvent { actor { login } } } }"
 PR_FIELDS = f"""
@@ -662,11 +762,12 @@ def gh(*args: str, stdin: str | None = None, graphql_body: bool = False) -> str:
     result = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, check=False)
     # gh exits 1 on GraphQL errors too; graphql() inspects those bodies itself.
     if result.returncode != 0 and not graphql_body:
-        raise GhError(f"gh {' '.join(args[:3])}: {(result.stderr or result.stdout).strip()[:500]}")
+        msg = f"gh {' '.join(args[:3])}: {(result.stderr or result.stdout).strip()[:500]}"
+        raise GhError(msg)
     return result.stdout
 
 
-def graphql(query: str, partial: bool = False, **variables: object) -> Response:
+def graphql(query: str, *, partial: bool = False, **variables: object) -> Response:
     if query.lstrip().startswith("mutation"):
         time.sleep(MUTATION_GAP)
     elif "search(" in query:
@@ -682,19 +783,26 @@ def graphql(query: str, partial: bool = False, **variables: object) -> Response:
         if "rate limit" in problem and attempt < RETRIES - 1:
             time.sleep(60 * (attempt + 1))
             continue
-        # Gateway errors come back as HTML or a bare message; field writes are idempotent, so a retry is safe.
-        transient = not isinstance(body, dict) or re.search(r"\b50[234]\b|bad gateway|server error|timed? ?out|something went wrong", problem)
+        # Gateway errors come back as HTML or a bare message. Field writes are idempotent, so a retry is safe;
+        # a create may have landed before the error, so retrying it can make a duplicate.
+        transient = not CREATE_MUTATION.search(query) and (
+            not isinstance(body, dict)
+            or re.search(r"\b50[234]\b|bad gateway|server error|timed? ?out|something went wrong", problem)
+        )
         if transient and attempt < RETRIES - 1:
             time.sleep(10 * (attempt + 1))
             continue
         if not isinstance(body, dict):
-            raise GhError(f"GraphQL HTTP error: {out.strip()[:500]}")
+            msg = f"GraphQL HTTP error: {out.strip()[:500]}"
+            raise GhError(msg)
         if "data" not in body:
-            raise GhError(f"GraphQL HTTP error: {out.strip()[:500]}")
+            msg = f"GraphQL HTTP error: {out.strip()[:500]}"
+            raise GhError(msg)
         if body.get("errors") and not partial:
             raise GhError(json.dumps(body["errors"])[:2000])
-        return cast(Response, body)
-    raise GhError("GraphQL errors persisted after retries")
+        return cast("Response", body)
+    msg = "GraphQL errors persisted after retries"
+    raise GhError(msg)
 
 
 def short_hash(text: str) -> str:
@@ -704,14 +812,17 @@ def short_hash(text: str) -> str:
 def parse_project_url(url: str) -> tuple[str, str, int]:
     match = re.search(r"github\.com/(orgs|users)/([^/]+)/projects/(\d+)", url)
     if not match:
-        raise SystemExit(f"not a project URL: {url}")
-    return ("organization" if match[1] == "orgs" else "user"), match[2], int(match[3])
+        msg = f"not a project URL: {url}"
+        raise SystemExit(msg)
+    kind, owner, number = match.groups("")
+    return ("organization" if kind == "orgs" else "user"), owner, int(number)
 
 
 def parse_config(readme: str) -> Config:
     match = re.search(r"```toml\n(.*?)```", readme, re.DOTALL)
     if not match:
-        raise SystemExit("project README has no ```toml config block; run setup first")
+        msg = "project README has no ```toml config block; run setup first"
+        raise SystemExit(msg)
     raw = tomllib.loads(match[1])
     return Config(
         repos=[str(repo) for repo in raw["repos"]],
@@ -723,7 +834,10 @@ def parse_config(readme: str) -> Config:
 
 
 def load_project(kind: str, owner: str, number: int) -> Project:
-    query = "query($owner: String!, $number: Int!) { " + kind + """(login: $owner) { id projectV2(number: $number) {
+    query = (
+        "query($owner: String!, $number: Int!) { "
+        + kind
+        + """(login: $owner) { id projectV2(number: $number) {
       id url readme public
       fields(first: 50) { nodes {
         ... on ProjectV2FieldCommon { id databaseId name dataType }
@@ -732,23 +846,36 @@ def load_project(kind: str, owner: str, number: int) -> Project:
       } }
       views(first: 50) { nodes { name filter } }
     } } }"""
-    project = cast(dict[str, OwnerNode], graphql(query, owner=owner, number=number)["data"])[kind]["projectV2"]
+    )
+    project = cast("dict[str, OwnerNode]", graphql(query, owner=owner, number=number)["data"])[kind]["projectV2"]
     if project is None:
-        raise SystemExit(f"project {owner}/{number} not found or not visible to this token")
+        msg = f"project {owner}/{number} not found or not visible to this token"
+        raise SystemExit(msg)
 
     fields: dict[str, Field] = {}
     for node in project["fields"]["nodes"]:
         opts = node.get("options") or node.get("multiSelectOptions") or []
-        fields[node["name"]] = Field(id=node["id"], databaseId=node["databaseId"], type=node["dataType"],
-                                     options={opt["name"]: opt["id"] for opt in opts})
-    return Project(id=project["id"], url=project["url"], readme=project["readme"] or "", public=project["public"],
-                   fields=fields, views={view["name"]: view.get("filter") or "" for view in project["views"]["nodes"]})
+        fields[node["name"]] = Field(
+            id=node["id"],
+            databaseId=node["databaseId"],
+            type=node["dataType"],
+            options={opt["name"]: opt["id"] for opt in opts},
+        )
+    return Project(
+        id=project["id"],
+        url=project["url"],
+        readme=project["readme"] or "",
+        public=project["public"],
+        fields=fields,
+        views={view["name"]: view.get("filter") or "" for view in project["views"]["nodes"]},
+    )
 
 
 def check_project(project: Project) -> None:
     """Refuse to read or write triage data unless the project is private and has every field and option."""
     if project["public"]:
-        raise SystemExit(f"{project['url']} is public; triage notes must stay private. Make it private first.")
+        msg = f"{project['url']} is public; triage notes must stay private. Make it private first."
+        raise SystemExit(msg)
     missing = []
     for name, (data_type, spec) in FIELDS.items():
         field = project["fields"].get(name)
@@ -757,7 +884,8 @@ def check_project(project: Project) -> None:
             continue
         missing += [f"{name}: {opt}" for opt in spec or {} if opt not in field["options"]]
     if missing:
-        raise SystemExit(f"project is missing {', '.join(missing)}; run setup again")
+        msg = f"project is missing {', '.join(missing)}; run setup again"
+        raise SystemExit(msg)
 
 
 def option_inputs(spec: dict[str, Option], existing: dict[str, str]) -> list[dict[str, str]]:
@@ -769,36 +897,48 @@ def option_inputs(spec: dict[str, Option], existing: dict[str, str]) -> list[dic
 
 def cmd_setup(args: argparse.Namespace) -> int:
     kind = "organization" if args.org else "user"
-    owner = cast(dict[str, Id], graphql("query($o: String!) { " + kind + "(login: $o) { id } }", o=args.owner)["data"])
-    number: int | None = args.number
+    owner = cast(
+        "dict[str, Id]", graphql("query($o: String!) { " + kind + "(login: $o) { id } }", o=args.owner)["data"]
+    )
+    number = cast("int | None", args.number)
     fresh = number is None
     if number is None:
         created = graphql(
-            "mutation($o: ID!) { createProjectV2(input: {ownerId: $o, title: \"PR triage\"}) { projectV2 { number } } }",
+            'mutation($o: ID!) { createProjectV2(input: {ownerId: $o, title: "PR triage"}) { projectV2 { number } } }',
             o=owner[kind]["id"],
         )
-        number = cast(dict[str, dict[str, dict[str, int]]], created["data"])["createProjectV2"]["projectV2"]["number"]
+        number = cast("dict[str, dict[str, dict[str, int]]]", created["data"])["createProjectV2"]["projectV2"]["number"]
         print(f"created project #{number}")
     project = load_project(kind, args.owner, number)
     if project["public"]:
-        graphql("mutation($p: ID!) { updateProjectV2(input: {projectId: $p, public: false}) { clientMutationId } }", p=project["id"])
+        graphql(
+            "mutation($p: ID!) { updateProjectV2(input: {projectId: $p, public: false}) { clientMutationId } }",
+            p=project["id"],
+        )
 
     for name, (data_type, spec) in FIELDS.items():
         field = project["fields"].get(name)
         if field and field["type"] != data_type:
-            raise SystemExit(f"field {name!r} exists as {field['type']}, expected {data_type}")
+            msg = f"field {name!r} exists as {field['type']}, expected {data_type}"
+            raise SystemExit(msg)
         key = "multiSelectOptions" if data_type == "MULTI_SELECT" else "singleSelectOptions"
         if field is None:
             create: dict[str, object] = {"projectId": project["id"], "dataType": data_type, "name": name}
             if spec:
                 create[key] = option_inputs(spec, {})
-            graphql("mutation($i: CreateProjectV2FieldInput!) { createProjectV2Field(input: $i) { clientMutationId } }", i=create)
+            graphql(
+                "mutation($i: CreateProjectV2FieldInput!) { createProjectV2Field(input: $i) { clientMutationId } }",
+                i=create,
+            )
             print(f"created field {name}")
         elif spec and list(field["options"])[: len(spec)] != list(spec):
             # On an existing project, unknown options stay at the end so no item loses its value.
             extra = {} if fresh else {opt: ("GRAY", "") for opt in field["options"] if opt not in spec}
             update = {"fieldId": field["id"], key: option_inputs(spec | extra, field["options"])}
-            graphql("mutation($i: UpdateProjectV2FieldInput!) { updateProjectV2Field(input: $i) { clientMutationId } }", i=update)
+            graphql(
+                "mutation($i: UpdateProjectV2FieldInput!) { updateProjectV2Field(input: $i) { clientMutationId } }",
+                i=update,
+            )
             print(f"updated options of {name}")
 
     project = load_project(kind, args.owner, number)
@@ -808,41 +948,69 @@ def cmd_setup(args: argparse.Namespace) -> int:
     else:
         base = f"users/{json.loads(gh('api', f'users/{args.owner}'))['id']}/projectsV2/{number}/views"
     query = """query($p: ID!) { node(id: $p) { ... on ProjectV2 {
-      views(first: 50) { nodes { id name layout filter fields(first: 50) { nodes { ... on ProjectV2FieldCommon { name } } }
+      views(first: 50) { nodes { id name layout filter
+        fields(first: 50) { nodes { ... on ProjectV2FieldCommon { name } } }
         sortByFields(first: 5) { nodes { direction field { ... on ProjectV2FieldCommon { name } } } } } }
       workflows(first: 50) { nodes { name enabled } } } } }"""
-    node = cast(dict[str, SetupNode], graphql(query, p=project["id"])["data"])["node"]
+    node = cast("dict[str, SetupNode]", graphql(query, p=project["id"])["data"])["node"]
     views = {view["name"]: view for view in node["views"]["nodes"]}
     if "View 1" in views:
-        graphql("mutation($v: ID!) { deleteProjectV2View(input: {viewId: $v}) { clientMutationId } }", v=views["View 1"]["id"])
+        graphql(
+            "mutation($v: ID!) { deleteProjectV2View(input: {viewId: $v}) { clientMutationId } }",
+            v=views["View 1"]["id"],
+        )
         print("deleted the default View 1")
     for name, layout, filter_, visible, sort_field, direction in VIEWS:
         if have := views.get(name):
-            same = (have["layout"] == f"{layout.upper()}_LAYOUT" and (have["filter"] or "") == filter_
-                    and {f["name"] for f in have["fields"]["nodes"]} == {f for f in visible if f in fields}
-                    and [(s["field"]["name"], s["direction"]) for s in have["sortByFields"]["nodes"]] == [(sort_field, direction.upper())])
+            same = (
+                have["layout"] == f"{layout.upper()}_LAYOUT"
+                and (have["filter"] or "") == filter_
+                and {f["name"] for f in have["fields"]["nodes"]} == {f for f in visible if f in fields}
+                and [(s["field"]["name"], s["direction"]) for s in have["sortByFields"]["nodes"]]
+                == [(sort_field, direction.upper())]
+            )
             if same:
                 continue
             graphql("mutation($v: ID!) { deleteProjectV2View(input: {viewId: $v}) { clientMutationId } }", v=have["id"])
             print(f"view {name} differs from the spec; recreating it")
         view: dict[str, object] = {
-            "name": name, "layout": layout, "filter": filter_,
+            "name": name,
+            "layout": layout,
+            "filter": filter_,
             "visible_fields": [fields[f]["databaseId"] for f in visible if f in fields],
             "sort_by": [[fields[sort_field]["databaseId"], direction]],
         }
         if layout == "board":
             view["vertical_group_by"] = [fields["Status"]["databaseId"]]
-        gh("api", "-X", "POST", base, "-H", f"X-GitHub-Api-Version: {REST_VERSION}", "--input", "-", stdin=json.dumps(view))
+        gh(
+            "api",
+            "-X",
+            "POST",
+            base,
+            "-H",
+            f"X-GitHub-Api-Version: {REST_VERSION}",
+            "--input",
+            "-",
+            stdin=json.dumps(view),
+        )
         print(f"created view {name}")
 
     if not project["readme"].strip():
-        graphql("mutation($p: ID!, $r: String!) { updateProjectV2(input: {projectId: $p, readme: $r}) { clientMutationId } }",
-                p=project["id"], r=README_TEMPLATE.replace("OWNER", args.owner))
+        graphql(
+            "mutation($p: ID!, $r: String!) {"
+            " updateProjectV2(input: {projectId: $p, readme: $r}) { clientMutationId } }",
+            p=project["id"],
+            r=README_TEMPLATE.replace("OWNER", args.owner),
+        )
         print("wrote README config template; edit repos and teams")
     if args.team:
         team_id = json.loads(gh("api", f"orgs/{args.owner}/teams/{args.team}"))["node_id"]
-        graphql("""mutation($p: ID!, $t: ID!) { updateProjectV2Collaborators(input: {projectId: $p,
-                   collaborators: [{teamId: $t, role: WRITER}]}) { clientMutationId } }""", p=project["id"], t=team_id)
+        graphql(
+            """mutation($p: ID!, $t: ID!) { updateProjectV2Collaborators(input: {projectId: $p,
+                   collaborators: [{teamId: $t, role: WRITER}]}) { clientMutationId } }""",
+            p=project["id"],
+            t=team_id,
+        )
         print(f"granted {args.team} write access")
     if args.prune:
         return prune_options(project)
@@ -852,10 +1020,15 @@ def cmd_setup(args: argparse.Namespace) -> int:
     repos = parse_config(project["readme"])["repos"] if "```toml" in project["readme"] else []
     auto_add = sum(name.startswith("Auto-add") and "sub-issues" not in name for name in enabled)
     if auto_add < len(repos):
-        todo.append(f"Workflows > Auto-add to project: one per repo, filter `is:pr is:open` ({auto_add} enabled for {len(repos)} repos).")
+        todo.append(
+            "Workflows > Auto-add to project: one per repo, filter `is:pr is:open`"
+            f" ({auto_add} enabled for {len(repos)} repos)."
+        )
     print(project["url"])
     if todo:
-        print("Left to do in the project UI (the API can't create workflows):\n" + "\n".join(f"- {line}" for line in todo))
+        print(
+            "Left to do in the project UI (the API can't create workflows):\n" + "\n".join(f"- {line}" for line in todo)
+        )
     print(UNVERIFIABLE)
     return 0
 
@@ -865,12 +1038,23 @@ def prune_options(project: Project) -> int:
     items: list[tuple[str, bool, dict[str, str]]] = []
     cursor = None
     while True:
-        query = ("query($p: ID!, $after: String) { node(id: $p) { ... on ProjectV2 { items(first: 100, after: $after) {"
-                 " pageInfo { hasNextPage endCursor } nodes { content { ... on PullRequest { url } ... on Issue { url } } "
-                 + ITEM_FIELDS + " } } } } }")
-        page = cast(dict[str, dict[str, ItemPage]], graphql(query, p=project["id"], after=cursor)["data"])["node"]["items"]
-        items += [((node.get("content") or {}).get("url", node["id"]), node["isArchived"], field_values(node["fieldValues"]["nodes"]))
-                  for node in page["nodes"]]
+        query = (
+            "query($p: ID!, $after: String) { node(id: $p) { ... on ProjectV2 { items(first: 100, after: $after) {"
+            " pageInfo { hasNextPage endCursor } nodes { content { ... on PullRequest { url } ... on Issue { url } } "
+            + ITEM_FIELDS
+            + " } } } } }"
+        )
+        page = cast("dict[str, dict[str, ItemPage]]", graphql(query, p=project["id"], after=cursor)["data"])["node"][
+            "items"
+        ]
+        items += [
+            (
+                (node.get("content") or {}).get("url", node["id"]),
+                node["isArchived"],
+                field_values(node["fieldValues"]["nodes"]),
+            )
+            for node in page["nodes"]
+        ]
         if not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
@@ -887,7 +1071,10 @@ def prune_options(project: Project) -> int:
             continue
         key = "multiSelectOptions" if data_type == "MULTI_SELECT" else "singleSelectOptions"
         update = {"fieldId": field["id"], key: option_inputs(spec, field["options"])}
-        graphql("mutation($i: UpdateProjectV2FieldInput!) { updateProjectV2Field(input: $i) { clientMutationId } }", i=update)
+        graphql(
+            "mutation($i: UpdateProjectV2FieldInput!) { updateProjectV2Field(input: $i) { clientMutationId } }",
+            i=update,
+        )
         print(f"pruned {name}: {', '.join(sorted(set(field['options']) - set(spec)))}")
     return 0
 
@@ -926,25 +1113,33 @@ def field_values(nodes: list[FieldValue]) -> dict[str, str]:
 def item_state(pr: PullRequest, project_id: str) -> ItemState | None:
     for node in pr["projectItems"]["nodes"]:
         if node["project"]["id"] == project_id:
-            return ItemState(id=node["id"], archived=node["isArchived"], values=field_values(node["fieldValues"]["nodes"]))
+            return ItemState(
+                id=node["id"], archived=node["isArchived"], values=field_values(node["fieldValues"]["nodes"])
+            )
     return None
 
 
 def parse_stamp(stamp: str | None) -> Stamp:
     """Parse `state.notehash+notehash.verdict+verdict`; several values only appear in a pending stamp."""
     parts = [*(stamp or "").split("."), "", "", ""]
-    return Stamp(state=parts[0], notes={h for h in parts[1].split("+") if h}, verdicts={v for v in parts[2].split("+") if v})
+    return Stamp(
+        state=parts[0], notes={h for h in parts[1].split("+") if h}, verdicts={v for v in parts[2].split("+") if v}
+    )
 
 
 def format_stamp(stamp: Stamp) -> str:
     return f"{stamp['state']}.{'+'.join(sorted(stamp['notes']))}.{'+'.join(sorted(stamp['verdicts']))}"
 
 
-def should_skip(item: ItemState | None, state_hash: str, force: bool) -> bool:
+def should_skip(item: ItemState | None, state_hash: str, *, force: bool) -> bool:
     if force or item is None:
         return False
     stamp = parse_stamp(item["values"].get("Triage stamp"))
-    return item["values"].get("Status") not in (None, "Untriaged") and stamp["state"] != "pending" and stamp["state"] == state_hash
+    return (
+        item["values"].get("Status") not in (None, "Untriaged")
+        and stamp["state"] != "pending"
+        and stamp["state"] == state_hash
+    )
 
 
 def tag(author: Author | None, pr_author: str, core: set[str], trusted: set[str], config: Config) -> str:
@@ -970,8 +1165,9 @@ def login_of(author: Author | Login | None) -> str | None:
     return author["login"] if author else None
 
 
-def author_research(login: str, created: str, org: str, core: set[str], cache: dict[str, tuple[Profile, str]],
-                    out: pathlib.Path) -> tuple[Profile, str]:
+def author_research(
+    login: str, created: str, *, org: str, core: set[str], cache: dict[str, tuple[Profile, str]], out: pathlib.Path
+) -> tuple[Profile, str]:
     """Profile the author over the 90 days before the PR and in the org up to it; the sample goes to a file."""
     end = parse_time(created)
     day = end.date().isoformat()
@@ -985,13 +1181,17 @@ def author_research(login: str, created: str, org: str, core: set[str], cache: d
       ext: search(type: ISSUE, query: $ext, first: 30) {{ issueCount nodes {{ {EXTERNAL_PR} }} }}
       iss: search(type: ISSUE, query: $iss, first: 1) {{ issueCount }}
       dis: search(type: DISCUSSION, query: $dis, first: 1) {{ discussionCount }} }}"""
-    response = graphql(query, partial=True, l=login,
-                       org=f"is:pr author:{login} org:{org} created:<={day} sort:created-desc",
-                       ext=f"is:pr author:{login} -org:{org} -user:{login} created:{start}..{day} sort:created-desc",
-                       iss=f"is:issue author:{login} org:{org} created:<={day}",
-                       dis=f"author:{login} org:{org} created:<={day}")
-    data = cast(dict[str, Search[SearchPr] | None], response["data"] or {})
-    user = cast(dict[str, dict[str, str] | None], response["data"] or {}).get("user")
+    response = graphql(
+        query,
+        partial=True,
+        l=login,
+        org=f"is:pr author:{login} org:{org} created:<={day} sort:created-desc",
+        ext=f"is:pr author:{login} -org:{org} -user:{login} created:{start}..{day} sort:created-desc",
+        iss=f"is:issue author:{login} org:{org} created:<={day}",
+        dis=f"author:{login} org:{org} created:<={day}",
+    )
+    data = cast("dict[str, Search[SearchPr] | None]", response["data"] or {})
+    user = cast("dict[str, dict[str, str] | None]", response["data"] or {}).get("user")
     org_search, ext_search = data.get("org") or Search(), data.get("ext") or Search()
     org_prs = [n for n in org_search.get("nodes", []) if n]
     ext = [n for n in ext_search.get("nodes", []) if n]
@@ -1002,23 +1202,34 @@ def author_research(login: str, created: str, org: str, core: set[str], cache: d
 
     year_ago, month_ago = iso(end - dt.timedelta(days=365)), iso(end - dt.timedelta(days=30))
     org_done = [n for n in org_prs if (n.get("closedAt") or "~") <= created]
-    rejected = [n for n in org_done if not n.get("merged") and closer(n) in core and (n.get("closedAt") or "") >= year_ago]
+    rejected = [
+        n for n in org_done if not n.get("merged") and closer(n) in core and (n.get("closedAt") or "") >= year_ago
+    ]
     recent = [n for n in ext if n.get("createdAt", "") >= month_ago]
     ext_done = [n for n in ext if (n.get("closedAt") or "~") <= created]
-    hours = [(parse_time(str(n.get("closedAt"))) - parse_time(n.get("createdAt", ""))).total_seconds() / 3600
-             for n in ext_done if not n.get("merged")]
+    hours = [
+        (parse_time(str(n.get("closedAt"))) - parse_time(n.get("createdAt", ""))).total_seconds() / 3600
+        for n in ext_done
+        if not n.get("merged")
+    ]
     titles = [" ".join(re.findall(r"[a-z]+", n.get("title", "").lower())[:4]) for n in ext]
     repeats = collections.Counter(titles)
 
     profile = Profile(
-        known=user is not None, window_end=day,
+        known=user is not None,
+        window_end=day,
         account_age_days=(end - parse_time(user["createdAt"])).days if user else None,
-        org_prs=org_search.get("issueCount", 0), org_merged=sum(bool(n.get("merged")) for n in org_done),
+        org_prs=org_search.get("issueCount", 0),
+        org_merged=sum(bool(n.get("merged")) for n in org_done),
         org_closed_by_core_last_year=len(rejected),
-        org_first_pr=min((n.get("createdAt", "") for n in org_prs), default=None) if len(org_prs) == org_search.get("issueCount") else None,
+        org_first_pr=min((n.get("createdAt", "") for n in org_prs), default=None)
+        if len(org_prs) == org_search.get("issueCount")
+        else None,
         org_issues=(data.get("iss") or Search()).get("issueCount", 0),
         org_discussions=(data.get("dis") or Search()).get("discussionCount", 0),
-        ext_prs_90d=ext_search.get("issueCount", 0), ext_sampled=len(ext), ext_prs_30d=len(recent),
+        ext_prs_90d=ext_search.get("issueCount", 0),
+        ext_sampled=len(ext),
+        ext_prs_30d=len(recent),
         ext_repos_30d=len({str(n.get("repository", {}).get("nameWithOwner")) for n in recent}),
         ext_closed_sampled=len(ext_done),
         ext_merge_ratio=round(sum(bool(n.get("merged")) for n in ext_done) / len(ext_done), 2) if ext_done else None,
@@ -1030,17 +1241,46 @@ def author_research(login: str, created: str, org: str, core: set[str], cache: d
         return f"{pr.get('repository', {}).get('nameWithOwner')}#{pr.get('number')}"
 
     path = out / f"{key}.json"
-    path.write_text(json.dumps({"login": login, "facts": profile, "untrusted": {
-        "org_rejected": [{"ref": ref(n), "title": n.get("title"), "closed": n.get("closedAt"),
-                          "core_comments": [make_entry("core", c["author"], c["createdAt"], c["body"])
-                                            for c in n.get("comments", Nodes(nodes=[]))["nodes"]
-                                            if login_of(c["author"]) in core][-3:]} for n in rejected],
-        "org_prs": [{"ref": ref(n), "title": n.get("title"), "state": n.get("state"), "created": n.get("createdAt")}
-                    for n in org_prs[:20]],
-        "external_sample": [{"repo": n.get("repository", {}).get("nameWithOwner"), "stars": n.get("repository", {}).get("stargazerCount"),
-                             "title": n.get("title"), "state": n.get("state"), "created": n.get("createdAt"), "closed": n.get("closedAt"),
-                             "lines": n.get("additions", 0) + n.get("deletions", 0)} for n in ext],
-    }}, indent=1))
+    path.write_text(
+        json.dumps(
+            {
+                "login": login,
+                "facts": profile,
+                "untrusted": {
+                    "org_rejected": [
+                        {
+                            "ref": ref(n),
+                            "title": n.get("title"),
+                            "closed": n.get("closedAt"),
+                            "core_comments": [
+                                make_entry("core", c["author"], c["createdAt"], c["body"])
+                                for c in n.get("comments", Nodes(nodes=[]))["nodes"]
+                                if login_of(c["author"]) in core
+                            ][-3:],
+                        }
+                        for n in rejected
+                    ],
+                    "org_prs": [
+                        {"ref": ref(n), "title": n.get("title"), "state": n.get("state"), "created": n.get("createdAt")}
+                        for n in org_prs[:20]
+                    ],
+                    "external_sample": [
+                        {
+                            "repo": n.get("repository", {}).get("nameWithOwner"),
+                            "stars": n.get("repository", {}).get("stargazerCount"),
+                            "title": n.get("title"),
+                            "state": n.get("state"),
+                            "created": n.get("createdAt"),
+                            "closed": n.get("closedAt"),
+                            "lines": n.get("additions", 0) + n.get("deletions", 0),
+                        }
+                        for n in ext
+                    ],
+                },
+            },
+            indent=1,
+        )
+    )
     cache[key] = (profile, str(path))
     return cache[key]
 
@@ -1071,7 +1311,9 @@ def core_commit(pr: PullRequest, core: set[str]) -> bool:
     for node in pr["commits"]["nodes"]:
         commit = node["commit"]
         signature = commit["signature"]
-        if commit["parents"]["totalCount"] > 1 or commit["messageHeadline"].startswith(("Merge branch", "Merge remote-tracking")):
+        if commit["parents"]["totalCount"] > 1 or commit["messageHeadline"].startswith(
+            ("Merge branch", "Merge remote-tracking")
+        ):
             continue
         if not signature or not signature["isValid"] or not signature["signer"]:
             continue
@@ -1083,16 +1325,23 @@ def core_commit(pr: PullRequest, core: set[str]) -> bool:
     return False
 
 
-def activity(pr: PullRequest, login: str, core: set[str], config: Config) -> tuple[str, str | None, str | None, str | None]:
-    """Last time the author acted, a maintainer acted, a maintainer asked something of the author, and a maintainer committed.
+def activity(
+    pr: PullRequest, login: str, core: set[str], config: Config
+) -> tuple[str, str | None, str | None, str | None]:
+    """Return when the author last acted, a maintainer acted, asked the author something, and committed.
 
     Asking means a comment, thread reply or non-approving review; approvals and commits act without asking.
     Merging the base branch in is not a commit to the change.
     """
     events = [(c["author"], c["createdAt"], True) for c in pr["comments"]["nodes"]]
     events += [(r["author"], r["submittedAt"], r["state"] != "APPROVED") for r in pr["reviews"]["nodes"]]
-    events += [(c["author"], c["createdAt"], True) for t in pr["reviewThreads"]["nodes"] for c in t["comments"]["nodes"]]
-    author_times, core_times, asked_times, committed_times = [pr["createdAt"]], [], [], []
+    events += [
+        (c["author"], c["createdAt"], True) for t in pr["reviewThreads"]["nodes"] for c in t["comments"]["nodes"]
+    ]
+    author_times = [pr["createdAt"]]
+    core_times: list[str] = []
+    asked_times: list[str] = []
+    committed_times: list[str] = []
     for who, at, asks in events:
         if who is None or is_bot(who, config):
             continue
@@ -1110,9 +1359,16 @@ def activity(pr: PullRequest, login: str, core: set[str], config: Config) -> tup
             author_times.append(commit["committedDate"])
         elif committer in core:
             core_times.append(commit["committedDate"])
-            if commit["parents"]["totalCount"] == 1 and not commit["messageHeadline"].startswith(("Merge branch", "Merge remote-tracking")):
+            if commit["parents"]["totalCount"] == 1 and not commit["messageHeadline"].startswith(
+                ("Merge branch", "Merge remote-tracking")
+            ):
                 committed_times.append(commit["committedDate"])
-    return max(author_times), max(core_times, default=None), max(asked_times, default=None), max(committed_times, default=None)
+    return (
+        max(author_times),
+        max(core_times, default=None),
+        max(asked_times, default=None),
+        max(committed_times, default=None),
+    )
 
 
 FAILED_CHECKS = {"FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}
@@ -1130,8 +1386,17 @@ class PrFacts(TypedDict):
     signals: set[str]
 
 
-def pr_facts(pr: PullRequest, repo: str, login: str, core: set[str], config: Config, contexts: list[Context],
-             competing: list[str], now: dt.datetime) -> PrFacts:
+def pr_facts(
+    pr: PullRequest,
+    *,
+    repo: str,
+    login: str,
+    core: set[str],
+    config: Config,
+    contexts: list[Context],
+    competing: list[str],
+    now: dt.datetime,
+) -> PrFacts:
     """Mechanical facts and signals about the PR itself; account signals come from the author research."""
     paths = [f["path"] for f in pr["files"]["nodes"]]
     size, lines, files = source_size(pr)
@@ -1139,7 +1404,9 @@ def pr_facts(pr: PullRequest, repo: str, login: str, core: set[str], config: Con
     if any(c.get("isRequired") for c in contexts):
         ci_failing = any(c.get("isRequired") for c in failing)
     else:
-        ci_failing = bool(failing) or (not contexts and (pr["statusCheckRollup"] or {"state": ""})["state"] in ("FAILURE", "ERROR"))
+        ci_failing = bool(failing) or (
+            not contexts and (pr["statusCheckRollup"] or {"state": ""})["state"] in ("FAILURE", "ERROR")
+        )
     reviews = core_reviews(pr, core)
     maintainer_commit = core_commit(pr, core)
     author_active, maintainer_active, maintainer_asked, maintainer_committed = activity(pr, login, core, config)
@@ -1157,7 +1424,7 @@ def pr_facts(pr: PullRequest, repo: str, login: str, core: set[str], config: Con
         signals.add("draft")
     if pr["mergeable"] == "CONFLICTING":
         signals.add("conflicts")
-    fork = (pr["headRepositoryOwner"] or {"login": ""})["login"] != repo.split("/")[0]
+    fork = (pr["headRepositoryOwner"] or {"login": ""})["login"] != repo.split("/", maxsplit=1)[0]
     if fork and pr["headRefName"] in ("main", "master", pr["baseRefName"]):
         signals.add("from-default-branch")
     if fork and not pr["maintainerCanModify"]:
@@ -1179,41 +1446,59 @@ def pr_facts(pr: PullRequest, repo: str, login: str, core: set[str], config: Con
     if idle and not carried and (signals & {"draft", "ci-failing", "changes-requested"} or asked_last):
         signals.add("abandoned")
 
-    return PrFacts(size=size, source_lines=lines, source_files=files,
-                   failing_checks=sorted({c.get("name") or c.get("context") or "?" for c in failing}),
-                   core_reviews=reviews, core_commit=maintainer_commit, author_active=author_active,
-                   maintainer_active=maintainer_active, signals=signals)
+    return PrFacts(
+        size=size,
+        source_lines=lines,
+        source_files=files,
+        failing_checks=sorted({c.get("name") or c.get("context") or "?" for c in failing}),
+        core_reviews=reviews,
+        core_commit=maintainer_commit,
+        author_active=author_active,
+        maintainer_active=maintainer_active,
+        signals=signals,
+    )
 
 
 def fetch_extras(repo: str, number: int, refs: list[int]) -> tuple[list[Context], list[tuple[str, Issue]]]:
     """Fetch check runs with their required flag, and the issues, PRs and discussions the body points at."""
     owner, name = repo.split("/")
-    parts = [(f"pr: pullRequest(number: {number}) {{ statusCheckRollup {{ contexts(first: 100) {{ nodes {{"
-              f" ... on CheckRun {{ name conclusion isRequired(pullRequestNumber: {number}) }}"
-              f" ... on StatusContext {{ context state isRequired(pullRequestNumber: {number}) }} }} }} }} }}")]
+    parts = [
+        (
+            f"pr: pullRequest(number: {number}) {{ statusCheckRollup {{ contexts(first: 100) {{ nodes {{"
+            f" ... on CheckRun {{ name conclusion isRequired(pullRequestNumber: {number}) }}"
+            f" ... on StatusContext {{ context state isRequired(pullRequestNumber: {number}) }} }} }} }} }}"
+        )
+    ]
     for n in refs:
-        parts.append(f"i{n}: issueOrPullRequest(number: {n}) {{ __typename ... on Issue {{ {ISSUE_FIELDS} }}"
-                     f" ... on PullRequest {{ {LINKED_PR_FIELDS} }} }}")
+        parts.append(
+            f"i{n}: issueOrPullRequest(number: {n}) {{ __typename ... on Issue {{ {ISSUE_FIELDS} }}"
+            f" ... on PullRequest {{ {LINKED_PR_FIELDS} }} }}"
+        )
         parts.append(f"d{n}: discussion(number: {n}) {{ {DISCUSSION_FIELDS} }}")
     query = "query($o: String!, $n: String!) { repository(owner: $o, name: $n) { " + " ".join(parts) + " } }"
-    data = cast(dict[str, dict[str, dict[str, object] | None] | None], graphql(query, partial=True, o=owner, n=name)["data"] or {})
+    data = cast(
+        "dict[str, dict[str, dict[str, object] | None] | None]",
+        graphql(query, partial=True, o=owner, n=name)["data"] or {},
+    )
     found = data.get("repository") or {}
 
-    rollup = cast(dict[str, dict[str, Nodes[Context | None]] | None], found.get("pr") or {}).get("statusCheckRollup") or {}
+    rollup = (
+        cast("dict[str, dict[str, Nodes[Context | None]] | None]", found.get("pr") or {}).get("statusCheckRollup") or {}
+    )
     contexts = [c for c in rollup.get("contexts", Nodes(nodes=[]))["nodes"] if c]
     items: list[tuple[str, Issue]] = []
     for n in refs:
         if node := found.get(f"i{n}"):
-            items.append(("pr" if node.get("__typename") == "PullRequest" else "issue", cast(Issue, node)))
+            items.append(("pr" if node.get("__typename") == "PullRequest" else "issue", cast("Issue", node)))
         elif node := found.get(f"d{n}"):
-            items.append(("discussion", cast(Issue, node)))
+            items.append(("discussion", cast("Issue", node)))
     return contexts, items
 
 
 type People = tuple[str, set[str], set[str], Config]
 
 
-def to_item(kind: str, node: Issue, repo: str, people: People, cutoff: str | None, full: bool) -> Item:
+def to_item(kind: str, node: Issue, *, repo: str, people: People, cutoff: str | None, full: bool) -> Item:
     """Shape a linked (full) or related (summary) issue, PR or discussion, keeping maintainer comments."""
     core = people[1]
     comments = [c for c in node["comments"]["nodes"] if cutoff is None or c["createdAt"] <= cutoff]
@@ -1225,10 +1510,15 @@ def to_item(kind: str, node: Issue, repo: str, people: People, cutoff: str | Non
         comments = core_comments[-3:]
     state = "MERGED" if node.get("merged") else node.get("state") or ("CLOSED" if node.get("closed") else "OPEN")
 
-    item = Item(ref=f"{node.get('repository', {}).get('nameWithOwner', repo)}#{node['number']}", kind=kind,
-                title=node["title"], state=state, state_reason=node.get("stateReason"),
-                labels=[label["name"] for label in node["labels"]["nodes"]],
-                comments=[make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"]) for c in comments])
+    item = Item(
+        ref=f"{node.get('repository', {}).get('nameWithOwner', repo)}#{node['number']}",
+        kind=kind,
+        title=node["title"],
+        state=state,
+        state_reason=node.get("stateReason"),
+        labels=[label["name"] for label in node["labels"]["nodes"]],
+        comments=[make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"]) for c in comments],
+    )
     if full:
         item["opened_by"] = tag(node.get("author"), *people)
         item["body"] = text_lines(node.get("body"), 3000)
@@ -1237,32 +1527,42 @@ def to_item(kind: str, node: Issue, repo: str, people: People, cutoff: str | Non
     return item
 
 
-def related_history(org: str, repo: str, title: str, diff: str, skip: set[str], people: People, cutoff: str | None) -> list[Item]:
+def related_history(
+    org: str, repo: str, *, title: str, diff: str, skip: set[str], people: People, cutoff: str | None
+) -> list[Item]:
     """Search the org's closed PRs, issues and discussions for earlier decisions on the same topic."""
-    words = [w for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", re.sub(r"^\s*\w+(\([^)]*\))?!?:", "", title))
-             if w.lower() not in STOPWORDS][:3]
+    words = [
+        w
+        for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", re.sub(r"^\s*\w+(\([^)]*\))?!?:", "", title))
+        if w.lower() not in STOPWORDS
+    ][:3]
     source = "".join(chunk for path, chunk in diff_chunks(diff) if not SUPPORT_PATH.search(path))
     idents = list(dict.fromkeys(re.findall(r"(?m)^\+\s*(?:async\s+)?(?:def|class)\s+([A-Za-z]\w*)", source)))[:2]
     searches: dict[str, tuple[str, str]] = {}
     if words:
         terms = " ".join(words)
-        searches |= {"p": ("ISSUE", f"org:{org} is:pr is:closed {terms}"), "i": ("ISSUE", f"org:{org} is:issue {terms}"),
-                     "d": ("DISCUSSION", f"org:{org} {terms}")}
+        searches |= {
+            "p": ("ISSUE", f"org:{org} is:pr is:closed {terms}"),
+            "i": ("ISSUE", f"org:{org} is:issue {terms}"),
+            "d": ("DISCUSSION", f"org:{org} {terms}"),
+        }
     searches |= {f"s{k}": ("ISSUE", f"org:{org} {ident}") for k, ident in enumerate(idents)}
     if not searches:
         return []
 
     # Terms are word characters and the org login, so a JSON string is a valid GraphQL string literal.
-    body = " ".join(f"{alias}: search(type: {kind}, query: {json.dumps(q)}, first: 5) {{ nodes {{ {RELATED_FIELDS} }} }}"
-                    for alias, (kind, q) in searches.items())
-    data = cast(dict[str, Search[Issue] | None], graphql(f"query {{ {body} }}", partial=True)["data"] or {})
+    body = " ".join(
+        f"{alias}: search(type: {kind}, query: {json.dumps(q)}, first: 5) {{ nodes {{ {RELATED_FIELDS} }} }}"
+        for alias, (kind, q) in searches.items()
+    )
+    data = cast("dict[str, Search[Issue] | None]", graphql(f"query {{ {body} }}", partial=True)["data"] or {})
     found: dict[str, Item] = {}
     for alias in searches:
         for node in (data.get(alias) or Search()).get("nodes", []):
             if not node or "number" not in node or (cutoff and node.get("createdAt", "") > cutoff):
                 continue
             kind = "discussion" if "closed" in node else "pr" if "merged" in node else "issue"
-            item = to_item(kind, node, repo, people, cutoff, full=False)
+            item = to_item(kind, node, repo=repo, people=people, cutoff=cutoff, full=False)
             if item["ref"] not in skip:
                 found.setdefault(item["ref"], item)
     return list(found.values())[:15]
@@ -1295,9 +1595,15 @@ def diff_chunks(diff: str) -> list[tuple[str, str]]:
 def diff_excerpt(diff: str, budget: int = 20000, per_file: int = 8000) -> str:
     """Source files first, then tests and docs; lockfiles and snapshots shrink to a one-line stub."""
     chunks = diff_chunks(diff)
-    out = [f"[{path} skipped: lockfile or snapshot, {chunk.count(chr(10))} lines]\n" for path, chunk in chunks if SKIPPED_DIFF.search(path)]
-    kept = sorted(((path, chunk) for path, chunk in chunks if not SKIPPED_DIFF.search(path)),
-                  key=lambda pc: (bool(SUPPORT_PATH.search(pc[0])), -len(pc[1])))
+    out = [
+        f"[{path} skipped: lockfile or snapshot, {chunk.count(chr(10))} lines]\n"
+        for path, chunk in chunks
+        if SKIPPED_DIFF.search(path)
+    ]
+    kept = sorted(
+        ((path, chunk) for path, chunk in chunks if not SKIPPED_DIFF.search(path)),
+        key=lambda pc: (bool(SUPPORT_PATH.search(pc[0])), -len(pc[1])),
+    )
     used = 0
     for n, (_, chunk) in enumerate(kept):
         piece = cap(chunk, per_file)
@@ -1311,15 +1617,23 @@ def diff_excerpt(diff: str, budget: int = 20000, per_file: int = 8000) -> str:
 
 def repo_guidelines(repo: str) -> dict[str, str]:
     owner, name = repo.split("/")
-    paths = {"contributing": ("CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md"),
-             "pr_template": (".github/PULL_REQUEST_TEMPLATE.md", "PULL_REQUEST_TEMPLATE.md")}
+    paths = {
+        "contributing": ("CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md"),
+        "pr_template": (".github/PULL_REQUEST_TEMPLATE.md", "PULL_REQUEST_TEMPLATE.md"),
+    }
     blobs = " ".join(
         f'{key}{i}: object(expression: "HEAD:{path}") {{ ... on Blob {{ text }} }}'
-        for key, candidates in paths.items() for i, path in enumerate(candidates)
+        for key, candidates in paths.items()
+        for i, path in enumerate(candidates)
     )
-    query = ("query($o: String!, $n: String!) { repo: repository(owner: $o, name: $n) { " + blobs +
-             " } org: repository(owner: $o, name: \".github\") { " + blobs + " } }")
-    data = cast(dict[str, dict[str, Blob | None] | None], graphql(query, partial=True, o=owner, n=name)["data"])
+    query = (
+        "query($o: String!, $n: String!) { repo: repository(owner: $o, name: $n) { "
+        + blobs
+        + ' } org: repository(owner: $o, name: ".github") { '
+        + blobs
+        + " } }"
+    )
+    data = cast("dict[str, dict[str, Blob | None] | None]", graphql(query, partial=True, o=owner, n=name)["data"])
 
     found = {}
     for key, candidates in paths.items():
@@ -1332,13 +1646,24 @@ def repo_guidelines(repo: str) -> dict[str, str]:
     return found
 
 
-def state_hash(pr: PullRequest, issue_core_times: list[str], abandoned: bool, config: Config) -> str:
+def state_hash(pr: PullRequest, issue_core_times: list[str], *, abandoned: bool, config: Config) -> str:
     activity = [c["createdAt"] for c in pr["comments"]["nodes"] if not is_bot(c["author"], config)]
     activity += [r["submittedAt"] for r in pr["reviews"]["nodes"] if not is_bot(r["author"], config)]
-    activity += [c["createdAt"] for t in pr["reviewThreads"]["nodes"] for c in t["comments"]["nodes"] if not is_bot(c["author"], config)]
-    parts = (pr["headRefOid"], max(activity, default=""), pr["lastEditedAt"] or "",
-             (pr["statusCheckRollup"] or {"state": ""})["state"], max(issue_core_times, default=""),
-             str(abandoned), short_hash(RUBRIC.read_text()))
+    activity += [
+        c["createdAt"]
+        for t in pr["reviewThreads"]["nodes"]
+        for c in t["comments"]["nodes"]
+        if not is_bot(c["author"], config)
+    ]
+    parts = (
+        pr["headRefOid"],
+        max(activity, default=""),
+        pr["lastEditedAt"] or "",
+        (pr["statusCheckRollup"] or {"state": ""})["state"],
+        max(issue_core_times, default=""),
+        str(abandoned),
+        short_hash(RUBRIC.read_text()),
+    )
     return short_hash("|".join(parts))
 
 
@@ -1374,8 +1699,9 @@ def cmd_collect(args: argparse.Namespace) -> int:
     org = config["repos"][0].split("/")[0]
     core = team_members(org, config["maintainer_team"])
     if not core:
-        raise SystemExit(f"team {org}/{config['maintainer_team']} has no visible members")
-    trusted = set().union(*(team_members(org, team) for team in config["trusted_teams"]))
+        msg = f"team {org}/{config['maintainer_team']} has no visible members"
+        raise SystemExit(msg)
+    trusted = set[str]().union(*(team_members(org, team) for team in config["trusted_teams"]))
     out = pathlib.Path(args.out)
     (out / "authors").mkdir(parents=True, exist_ok=True)
     repos: list[str] = [args.repo] if args.repo else config["repos"]
@@ -1384,17 +1710,24 @@ def cmd_collect(args: argparse.Namespace) -> int:
     for repo in repos:
         repo_owner, name = repo.split("/")
         if args.pr:
-            query = "query($o: String!, $n: String!, $num: Int!) { repository(owner: $o, name: $n) { pullRequest(number: $num) { " + PR_FIELDS + " } } }"
+            query = (
+                "query($o: String!, $n: String!, $num: Int!) {"
+                " repository(owner: $o, name: $n) { pullRequest(number: $num) { " + PR_FIELDS + " } } }"
+            )
             for num in args.pr:
-                data = cast(dict[str, dict[str, PullRequest]], graphql(query, o=repo_owner, n=name, num=num)["data"])
+                data = cast("dict[str, dict[str, PullRequest]]", graphql(query, o=repo_owner, n=name, num=num)["data"])
                 prs.append((repo, data["repository"]["pullRequest"]))
             continue
         cursor = None
         while True:
-            query = """query($o: String!, $n: String!, $after: String) { repository(owner: $o, name: $n) {
+            query = (
+                """query($o: String!, $n: String!, $after: String) { repository(owner: $o, name: $n) {
               pullRequests(states: OPEN, first: 10, after: $after, orderBy: {field: CREATED_AT, direction: DESC}) {
-                pageInfo { hasNextPage endCursor } nodes { """ + PR_FIELDS + " } } } }"
-            data = cast(dict[str, dict[str, PrPage]], graphql(query, o=repo_owner, n=name, after=cursor)["data"])
+                pageInfo { hasNextPage endCursor } nodes { """
+                + PR_FIELDS
+                + " } } } }"
+            )
+            data = cast("dict[str, dict[str, PrPage]]", graphql(query, o=repo_owner, n=name, after=cursor)["data"])
             page = data["repository"]["pullRequests"]
             prs += [(repo, pr) for pr in page["nodes"]]
             if not page["pageInfo"]["hasNextPage"]:
@@ -1415,9 +1748,15 @@ def cmd_collect(args: argparse.Namespace) -> int:
         refs[key] = [n for n in dict.fromkeys(found) if n != pr["number"]]
         if pr["author"]:
             open_by_author[pr["author"]["login"]] = open_by_author.get(pr["author"]["login"], 0) + 1
-        siblings[key] = Sibling(pr=key, title=pr["title"], author=login_of(pr["author"]) or "ghost", size=source_size(pr)[0],
-                                checks=(pr["statusCheckRollup"] or {"state": None})["state"], created=pr["createdAt"],
-                                core_reviews=core_reviews(pr, core))
+        siblings[key] = Sibling(
+            pr=key,
+            title=pr["title"],
+            author=login_of(pr["author"]) or "ghost",
+            size=source_size(pr)[0],
+            checks=(pr["statusCheckRollup"] or {"state": None})["state"],
+            created=pr["createdAt"],
+            core_reviews=core_reviews(pr, core),
+        )
 
     # Two PRs that mention the same issue compete; two that mention the same closed PR don't.
     for repo in dict.fromkeys(repo for repo, _ in prs):
@@ -1425,18 +1764,34 @@ def cmd_collect(args: argparse.Namespace) -> int:
         wanted = sorted({n for key, numbers in refs.items() if key.startswith(f"{repo}#") for n in numbers} - open_here)
         prs_here = set(open_here)
         for start in range(0, len(wanted), 50):
-            aliases = " ".join(f"r{n}: issueOrPullRequest(number: {n}) {{ __typename }}" for n in wanted[start:start + 50])
-            data = graphql("query($o: String!, $n: String!) { repository(owner: $o, name: $n) { " + aliases + " } }",
-                           partial=True, o=repo.split("/")[0], n=repo.split("/")[1])["data"]
-            found_kinds = cast(dict[str, dict[str, dict[str, str] | None]], data or {}).get("repository") or {}
-            prs_here |= {int(alias[1:]) for alias, kind in found_kinds.items() if kind and kind["__typename"] == "PullRequest"}
+            aliases = " ".join(
+                f"r{n}: issueOrPullRequest(number: {n}) {{ __typename }}" for n in wanted[start : start + 50]
+            )
+            data = graphql(
+                "query($o: String!, $n: String!) { repository(owner: $o, name: $n) { " + aliases + " } }",
+                partial=True,
+                o=repo.split("/")[0],
+                n=repo.split("/")[1],
+            )["data"]
+            found_kinds = cast("dict[str, dict[str, dict[str, str] | None]]", data or {}).get("repository") or {}
+            prs_here |= {
+                int(alias[1:]) for alias, kind in found_kinds.items() if kind and kind["__typename"] == "PullRequest"
+            }
         for key, numbers in refs.items():
             if key.startswith(f"{repo}#"):
                 for n in numbers:
                     if n not in prs_here:
                         by_ref.setdefault(f"{repo}#{n}", set()).add(key)
 
-    plan = Plan(url=project["url"], as_of=args.as_of_age is not None, classify=[], batches=[], skipped=[], archive=[], refresh=[])
+    plan = Plan(
+        url=project["url"],
+        as_of=args.as_of_age is not None,
+        classify=[],
+        batches=[],
+        skipped=[],
+        archive=[],
+        refresh=[],
+    )
     profiles: dict[str, tuple[Profile, str]] = {}
     guidelines: dict[str, dict[str, str]] = {}
     entries: list[tuple[str, str, str, list[str], int]] = []
@@ -1461,27 +1816,49 @@ def cmd_collect(args: argparse.Namespace) -> int:
 
         closing = {i["number"] for i in pr["closingIssuesReferences"]["nodes"]}
         contexts, extra = fetch_extras(repo, pr["number"], [n for n in refs[key] if n not in closing][:5])
-        linked = [to_item("issue", i, repo, people, cutoff, full=True) for i in pr["closingIssuesReferences"]["nodes"]]
-        linked += [to_item(kind, node, repo, people, cutoff, full=True) for kind, node in extra]
+        linked = [
+            to_item("issue", i, repo=repo, people=people, cutoff=cutoff, full=True)
+            for i in pr["closingIssuesReferences"]["nodes"]
+        ]
+        linked += [to_item(kind, node, repo=repo, people=people, cutoff=cutoff, full=True) for kind, node in extra]
         linked_core = [c["at"] for i in linked for c in i["comments"] if c["who"] == "core"]
         competing = by_ref.get(key, set()).union(*(by_ref.get(f"{repo}#{n}", set()) for n in refs[key]))
-        competing = sorted(k for k in (competing | {f"{repo}#{n}" for n in refs[key]} & keys) - {key}
-                           if cutoff is None or siblings[k]["created"] <= cutoff)
-        facts = pr_facts(pr, repo, login, core, config, contexts, competing, now)
-        current = state_hash(pr, linked_core, "abandoned" in facts["signals"], config)
-        if should_skip(item, current, args.force) and item:
+        competing = sorted(
+            k
+            for k in (competing | {f"{repo}#{n}" for n in refs[key]} & keys) - {key}
+            if cutoff is None or siblings[k]["created"] <= cutoff
+        )
+        facts = pr_facts(
+            pr,
+            repo=repo,
+            login=login,
+            core=core,
+            config=config,
+            contexts=contexts,
+            competing=competing,
+            now=now,
+        )
+        current = state_hash(pr, linked_core, abandoned="abandoned" in facts["signals"], config=config)
+        if should_skip(item, current, force=args.force) and item:
             plan["skipped"].append(Skipped(pr=key, reason="unchanged"))
             board = item["values"]
             kept = set(board.get("Signals", "").split(",")) & set(ACCOUNT_SIGNALS + JUDGMENT_SIGNALS)
-            fresh: FieldValues = {"Size": facts["size"], "Signals": sorted(facts["signals"] | kept),
-                                  "Author active": facts["author_active"][:10],
-                                  "Maintainer active": (facts["maintainer_active"] or "")[:10]}
+            fresh: FieldValues = {
+                "Size": facts["size"],
+                "Signals": sorted(facts["signals"] | kept),
+                "Author active": facts["author_active"][:10],
+                "Maintainer active": (facts["maintainer_active"] or "")[:10],
+            }
             lane = {status: category for category, status in CATEGORY_STATUS.items()}.get(board.get("Status", ""))
             if lane and board.get("Status") == board.get("Bot verdict"):
-                fresh["Waiting on"] = waiting_for(lane, facts["signals"] | kept, facts["author_active"], now,
-                                                  board.get("Waiting on") or "Maintainer")
-            changed = {name: value for name, value in fresh.items()
-                       if (",".join(value) if isinstance(value, list) else value) != board.get(name, "")}
+                fresh["Waiting on"] = waiting_for(
+                    lane, facts["signals"] | kept, facts["author_active"], now, board.get("Waiting on") or "Maintainer"
+                )
+            changed = {
+                name: value
+                for name, value in fresh.items()
+                if (",".join(value) if isinstance(value, list) else value) != board.get(name, "")
+            }
             if changed:
                 plan["refresh"].append(Refresh(pr=key, item=item["id"], values=changed))
             continue
@@ -1489,17 +1866,24 @@ def cmd_collect(args: argparse.Namespace) -> int:
         guidelines_file = out / f"{repo.replace('/', '__')}.guidelines.md"
         if repo not in guidelines:
             guidelines[repo] = repo_guidelines(repo)
-            guidelines_file.write_text("\n\n".join(f"## {k}\n\n{v}" for k, v in guidelines[repo].items()) or "(no guidelines found)")
-        profile, author_file = author_research(login, pr["createdAt"], org, core, profiles, out / "authors")
+            guidelines_file.write_text(
+                "\n\n".join(f"## {k}\n\n{v}" for k, v in guidelines[repo].items()) or "(no guidelines found)"
+            )
+        profile, author_file = author_research(
+            login, pr["createdAt"], org=org, core=core, cache=profiles, out=out / "authors"
+        )
         signals = set(facts["signals"])
-        # Thresholds: anti-slop's 30% merge ratio; a burst is many unrelated repos in a month.
-        if profile["account_age_days"] is not None and profile["account_age_days"] < 90:
+        if profile["account_age_days"] is not None and profile["account_age_days"] < NEW_ACCOUNT_DAYS:
             signals.add("new-account")
-        if profile["ext_prs_30d"] >= 10 and profile["ext_repos_30d"] >= 5:
+        if profile["ext_prs_30d"] >= BURST_PRS_30D and profile["ext_repos_30d"] >= BURST_REPOS_30D:
             signals.add("pr-burst")
-        if profile["ext_closed_sampled"] >= 5 and profile["ext_merge_ratio"] is not None and profile["ext_merge_ratio"] < 0.3:
+        if (
+            profile["ext_closed_sampled"] >= MERGE_RATIO_MIN_SAMPLE
+            and profile["ext_merge_ratio"] is not None
+            and profile["ext_merge_ratio"] < LOW_MERGE_RATIO
+        ):
             signals.add("low-merge-ratio")
-        if profile["org_closed_by_core_last_year"] >= 2:
+        if profile["org_closed_by_core_last_year"] >= REJECTED_HERE_CLOSES:
             signals.add("rejected-here")
         if profile["org_merged"]:
             signals.add("returning-contributor")
@@ -1508,45 +1892,97 @@ def cmd_collect(args: argparse.Namespace) -> int:
             diff = gh("pr", "diff", str(pr["number"]), "-R", repo)
         except GhError as exc:
             diff = f"[diff unavailable: {exc}]"
-        related = related_history(org, repo, pr["title"], diff, {key, *competing, *(i["ref"] for i in linked)}, people, cutoff)
+        related = related_history(
+            org,
+            repo,
+            title=pr["title"],
+            diff=diff,
+            skip={key, *competing, *(i["ref"] for i in linked)},
+            people=people,
+            cutoff=cutoff,
+        )
         closer = login_of(pr["timelineItems"]["nodes"][-1]["actor"]) if pr["timelineItems"]["nodes"] else None
-        outcome = "" if pr["state"] == "OPEN" else "merged" if pr["merged"] else (
-            "closed-by-core" if closer in core else "closed-by-author" if closer == login else "closed-by-other")
+        outcome = (
+            ""
+            if pr["state"] == "OPEN"
+            else "merged"
+            if pr["merged"]
+            else ("closed-by-core" if closer in core else "closed-by-author" if closer == login else "closed-by-other")
+        )
         items = linked + related
         dossier = Dossier(
             pr=key,
             facts=Facts(
-                url=pr["url"], draft=pr["isDraft"], created=pr["createdAt"], size=facts["size"],
-                source_lines=facts["source_lines"], source_files=facts["source_files"],
-                additions=pr["additions"], deletions=pr["deletions"], changed_files=pr["changedFiles"],
-                author_association=pr["authorAssociation"], author_is_trusted=login in trusted,
-                author=profile, author_file=author_file, author_open_prs_in_run=open_by_author.get(login, 0),
+                url=pr["url"],
+                draft=pr["isDraft"],
+                created=pr["createdAt"],
+                size=facts["size"],
+                source_lines=facts["source_lines"],
+                source_files=facts["source_files"],
+                additions=pr["additions"],
+                deletions=pr["deletions"],
+                changed_files=pr["changedFiles"],
+                author_association=pr["authorAssociation"],
+                author_is_trusted=login in trusted,
+                author=profile,
+                author_file=author_file,
+                author_open_prs_in_run=open_by_author.get(login, 0),
                 checks=pr["statusCheckRollup"]["state"] if pr["statusCheckRollup"] else None,
-                failing_checks=facts["failing_checks"], mergeable=pr["mergeable"],
-                head_branch=pr["headRefName"], commits=pr["commits"]["totalCount"], competing_prs=competing,
-                core_reviews=facts["core_reviews"], core_approved="maintainer-approved" in signals,
-                core_commit=facts["core_commit"], author_active=facts["author_active"],
-                maintainer_active=facts["maintainer_active"], signals=sorted(signals), guidelines_file=str(guidelines_file),
+                failing_checks=facts["failing_checks"],
+                mergeable=pr["mergeable"],
+                head_branch=pr["headRefName"],
+                commits=pr["commits"]["totalCount"],
+                competing_prs=competing,
+                core_reviews=facts["core_reviews"],
+                core_approved="maintainer-approved" in signals,
+                core_commit=facts["core_commit"],
+                author_active=facts["author_active"],
+                maintainer_active=facts["maintainer_active"],
+                signals=sorted(signals),
+                guidelines_file=str(guidelines_file),
             ),
             untrusted=Untrusted(
-                title=pr["title"], body=text_lines(pr["body"], 6000),
+                title=pr["title"],
+                body=text_lines(pr["body"], 6000),
                 files=[f"{f['path']} +{f['additions']}/-{f['deletions']}" for f in pr["files"]["nodes"]],
                 commit_headlines=[c["commit"]["messageHeadline"] for c in pr["commits"]["nodes"]],
-                reviews=[make_entry(tag(r["author"], *people), r["author"], r["submittedAt"], r["body"], r["state"])
-                         for r in pr["reviews"]["nodes"]],
-                threads=[ThreadEntry(path=t["path"], resolved=t["isResolved"],
-                                     comments=[make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"])
-                                               for c in t["comments"]["nodes"]]) for t in pr["reviewThreads"]["nodes"]],
-                comments=[make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"])
-                          for c in pr["comments"]["nodes"]],
-                linked=linked, related=related, competing=[siblings[k] for k in competing if k in siblings],
+                reviews=[
+                    make_entry(tag(r["author"], *people), r["author"], r["submittedAt"], r["body"], r["state"])
+                    for r in pr["reviews"]["nodes"]
+                ],
+                threads=[
+                    ThreadEntry(
+                        path=t["path"],
+                        resolved=t["isResolved"],
+                        comments=[
+                            make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"])
+                            for c in t["comments"]["nodes"]
+                        ],
+                    )
+                    for t in pr["reviewThreads"]["nodes"]
+                ],
+                comments=[
+                    make_entry(tag(c["author"], *people), c["author"], c["createdAt"], c["body"])
+                    for c in pr["comments"]["nodes"]
+                ],
+                linked=linked,
+                related=related,
+                competing=[siblings[k] for k in competing if k in siblings],
                 diff=text_lines(diff_excerpt(diff), 20000),
             ),
-            meta=Meta(pr_id=pr["id"], repo=repo, item=item, state_hash=current, trusted=login in trusted,
-                      open=pr["state"] == "OPEN" and cutoff is None,
-                      refs=sorted({*competing, *(i["ref"] for i in items)}),
-                      pr_refs=sorted({*competing, *(i["ref"] for i in items if i["kind"] == "pr" and i["state"] == "MERGED")}),
-                      core_refs=sorted(i["ref"] for i in items if any(c["who"] == "core" for c in i["comments"]))),
+            meta=Meta(
+                pr_id=pr["id"],
+                repo=repo,
+                item=item,
+                state_hash=current,
+                trusted=login in trusted,
+                open=pr["state"] == "OPEN" and cutoff is None,
+                refs=sorted({*competing, *(i["ref"] for i in items)}),
+                pr_refs=sorted(
+                    {*competing, *(i["ref"] for i in items if i["kind"] == "pr" and i["state"] == "MERGED")}
+                ),
+                core_refs=sorted(i["ref"] for i in items if any(c["who"] == "core" for c in i["comments"])),
+            ),
         )
         path = out / f"{key.replace('/', '__').replace('#', '_')}.json"
         path.write_text(json.dumps(dossier, indent=1))
@@ -1571,8 +2007,18 @@ def cmd_collect(args: argparse.Namespace) -> int:
         groups.setdefault(root(key), []).append((path, size))
     plan["batches"] = batches(list(groups.values()))
     (out / "plan.json").write_text(json.dumps(plan, indent=1))
-    print(json.dumps({"classify": len(plan["classify"]), "batches": len(plan["batches"]), "skipped": len(plan["skipped"]),
-                      "refresh": len(plan["refresh"]), "archive": len(plan["archive"]), "plan": str(out / "plan.json")}))
+    print(
+        json.dumps(
+            {
+                "classify": len(plan["classify"]),
+                "batches": len(plan["batches"]),
+                "skipped": len(plan["skipped"]),
+                "refresh": len(plan["refresh"]),
+                "archive": len(plan["archive"]),
+                "plan": str(out / "plan.json"),
+            }
+        )
+    )
     return 0
 
 
@@ -1590,7 +2036,8 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
     """Validate one classifier verdict against the rubric's hard rules; return (verdict, problems)."""
     for key, allowed in (("category", tuple(CATEGORY_STATUS)), ("confidence", CONFIDENCES), ("waiting_on", WAITING)):
         if verdict.get(key) not in allowed:
-            raise ValueError(f"{dossier['pr']}: bad {key} {verdict.get(key)!r}")
+            msg = f"{dossier['pr']}: bad {key} {verdict.get(key)!r}"
+            raise ValueError(msg)
     category, confidence, waiting = str(verdict["category"]), str(verdict["confidence"]), str(verdict["waiting_on"])
     facts, meta = dossier["facts"], dossier["meta"]
 
@@ -1601,8 +2048,11 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
         problems.append(f"dropped unknown signals {sorted(unknown)}")
     signals = set(facts["signals"]) | (judged & set(JUDGMENT_SIGNALS))
     raw_cites = verdict.get("cites")
-    cites = {f"{meta['repo']}{c}" if c.startswith("#") else c
-             for c in (raw_cites if isinstance(raw_cites, list) else []) if isinstance(c, str)}
+    cites = {
+        f"{meta['repo']}{c}" if c.startswith("#") else c
+        for c in (raw_cites if isinstance(raw_cites, list) else [])
+        if isinstance(c, str)
+    }
 
     reason = str(verdict.get("close_reason")) if category == "close" else None
     if reason is not None:
@@ -1624,7 +2074,9 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
             problems.append(f"close → {category}: {failed}")
         elif reason == "abandoned" and signals & ADOPT_SIGNALS:
             category = "salvage"
-            problems.append(f"close → salvage: abandoned but worth adopting ({', '.join(sorted(signals & ADOPT_SIGNALS))})")
+            problems.append(
+                f"close → salvage: abandoned but worth adopting ({', '.join(sorted(signals & ADOPT_SIGNALS))})"
+            )
     if category in ("quick", "review") and "needs-discussion" in signals:
         problems.append(f"{category} → decide: needs-discussion")
         category = "decide"
@@ -1641,10 +2093,20 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
         if key == "why" and reason:
             text = f"{reason}: {text}"
         if text:
-            parts.append(f"{label}: {text if len(text) <= limit else text[:limit - 1] + '…'}")
-    return Verdict(category=category, status=CATEGORY_STATUS[category], alt_lane=alt_lane, close_reason=reason, confidence=confidence,
-                   waiting_on=waiting, signals=sorted(signals), notes=" · ".join(parts), size=facts["size"],
-                   author_active=facts["author_active"][:10], maintainer_active=(facts["maintainer_active"] or "")[:10]), problems
+            parts.append(f"{label}: {text if len(text) <= limit else text[: limit - 1] + '…'}")
+    return Verdict(
+        category=category,
+        status=CATEGORY_STATUS[category],
+        alt_lane=alt_lane,
+        close_reason=reason,
+        confidence=confidence,
+        waiting_on=waiting,
+        signals=sorted(signals),
+        notes=" · ".join(parts),
+        size=facts["size"],
+        author_active=facts["author_active"][:10],
+        maintainer_active=(facts["maintainer_active"] or "")[:10],
+    ), problems
 
 
 def plan_writes(current: dict[str, str], verdict: Verdict, state: str) -> tuple[list[FieldValues], bool]:
@@ -1662,22 +2124,36 @@ def plan_writes(current: dict[str, str], verdict: Verdict, state: str) -> tuple[
     notes_writable = not old_notes or short_hash(old_notes) in stamp["notes"]
     new_notes = {short_hash(verdict["notes"])} if verdict["notes"] else set()
 
-    pending = Stamp(state="pending", notes=stamp["notes"] | new_notes if notes_writable else stamp["notes"],
-                    verdicts=stamp["verdicts"] | {verdict["category"]})
+    pending = Stamp(
+        state="pending",
+        notes=stamp["notes"] | new_notes if notes_writable else stamp["notes"],
+        verdicts=stamp["verdicts"] | {verdict["category"]},
+    )
     final = Stamp(state=state, notes=new_notes if notes_writable else stamp["notes"], verdicts={verdict["category"]})
     first: FieldValues = {"Bot verdict": verdict["status"], "Triage stamp": format_stamp(pending)}
-    second: FieldValues = {"Confidence": verdict["confidence"], "Alt lane": verdict["alt_lane"], "Waiting on": verdict["waiting_on"],
-                           "Size": verdict["size"], "Signals": verdict["signals"],
-                           "Author active": verdict["author_active"], "Maintainer active": verdict["maintainer_active"]}
+    second: FieldValues = {
+        "Confidence": verdict["confidence"],
+        "Alt lane": verdict["alt_lane"],
+        "Waiting on": verdict["waiting_on"],
+        "Size": verdict["size"],
+        "Signals": verdict["signals"],
+        "Author active": verdict["author_active"],
+        "Maintainer active": verdict["maintainer_active"],
+    }
     if status_writable:
         second["Status"] = verdict["status"]
     if notes_writable:
         second["Notes"] = verdict["notes"]
-    third: FieldValues = {"Triage stamp": format_stamp(final), "Triaged on": dt.date.today().isoformat()}
+    third: FieldValues = {
+        "Triage stamp": format_stamp(final),
+        "Triaged on": dt.datetime.now().astimezone().date().isoformat(),
+    }
     return [first, second, third], not status_writable
 
 
-def mutation_for(project_id: str, jobs: list[tuple[str, FieldValues]], fields: dict[str, Field]) -> tuple[str, dict[str, object], dict[str, int]]:
+def mutation_for(
+    project_id: str, jobs: list[tuple[str, FieldValues]], fields: dict[str, Field]
+) -> tuple[str, dict[str, object], dict[str, int]]:
     """Build one aliased mutation writing several items; also map each alias to its job index."""
     parts: list[str] = []
     declarations = ["$p: ID!"]
@@ -1704,7 +2180,9 @@ def mutation_for(project_id: str, jobs: list[tuple[str, FieldValues]], fields: d
             else:
                 variables[f"v{slot}"] = {"text": value}
             declarations.append(f"$v{slot}: ProjectV2FieldValue!")
-            parts.append(f"m{slot}: updateProjectV2ItemFieldValue(input: {{{target}, value: $v{slot}}}) {{ clientMutationId }}")
+            parts.append(
+                f"m{slot}: updateProjectV2ItemFieldValue(input: {{{target}, value: $v{slot}}}) {{ clientMutationId }}"
+            )
     return f"mutation({', '.join(declarations)}) {{ {' '.join(parts)} }}", variables, owners
 
 
@@ -1715,12 +2193,18 @@ def run_writes(project: Project, jobs: list[tuple[str, str, list[FieldValues]]])
     """
     failed: dict[str, str] = {}
     for start in range(0, len(jobs), ITEMS_PER_WRITE):
-        chunk = jobs[start:start + ITEMS_PER_WRITE]
+        chunk = jobs[start : start + ITEMS_PER_WRITE]
         for phase in range(max(len(writes) for _, _, writes in chunk)):
-            live = [(pr, item_id, writes[phase]) for pr, item_id, writes in chunk if pr not in failed and phase < len(writes)]
+            live = [
+                (pr, item_id, writes[phase])
+                for pr, item_id, writes in chunk
+                if pr not in failed and phase < len(writes)
+            ]
             if not live:
                 continue
-            query, variables, owners = mutation_for(project["id"], [(item_id, values) for _, item_id, values in live], project["fields"])
+            query, variables, owners = mutation_for(
+                project["id"], [(item_id, values) for _, item_id, values in live], project["fields"]
+            )
             try:
                 errors = graphql(query, partial=True, **variables).get("errors") or []
             except GhError as exc:
@@ -1749,7 +2233,7 @@ def parse_verdicts(text: str, wanted: set[str]) -> tuple[dict[str, dict[str, obj
         if not isinstance(raw, dict) or not isinstance(raw.get("pr"), str):
             problems.append(f"verdicts line {n}: no pr key")
             continue
-        found.setdefault(str(raw["pr"]), []).append(cast(dict[str, object], raw))
+        found.setdefault(str(raw["pr"]), []).append(cast("dict[str, object]", raw))
 
     for pr, verdicts in found.items():
         if pr not in wanted:
@@ -1760,9 +2244,10 @@ def parse_verdicts(text: str, wanted: set[str]) -> tuple[dict[str, dict[str, obj
 
 
 def cmd_apply(args: argparse.Namespace) -> int:
-    plan = cast(Plan, json.loads(pathlib.Path(args.plan).read_text()))
+    plan = cast("Plan", json.loads(pathlib.Path(args.plan).read_text()))
     if args.apply and plan["as_of"]:
-        raise SystemExit("this plan was collected with --as-of-age for calibration; it is never written")
+        msg = "this plan was collected with --as-of-age for calibration; it is never written"
+        raise SystemExit(msg)
     project = load_project(*parse_project_url(plan["url"]))
     check_project(project)
     verdicts, failures = parse_verdicts(pathlib.Path(args.verdicts).read_text(), {e["pr"] for e in plan["classify"]})
@@ -1776,7 +2261,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
             if pr not in reported:
                 failures.append(f"{pr}: no verdict")
             continue
-        dossier = cast(Dossier, json.loads(pathlib.Path(entry["dossier"]).read_text()))
+        dossier = cast("Dossier", json.loads(pathlib.Path(entry["dossier"]).read_text()))
         try:
             verdict, problems = normalize(verdicts[pr], dossier)
         except ValueError as exc:
@@ -1792,14 +2277,20 @@ def cmd_apply(args: argparse.Namespace) -> int:
     if args.apply:
         new = [(pr, dossier["meta"]["pr_id"]) for pr, dossier, _, _ in pending if pr not in item_ids]
         for start in range(0, len(new), ITEMS_PER_WRITE):
-            chunk = new[start:start + ITEMS_PER_WRITE]
-            adds = " ".join(f"a{k}: addProjectV2ItemById(input: {{projectId: $p, contentId: $c{k}}}) {{ item {{ id }} }}"
-                            for k in range(len(chunk)))
+            chunk = new[start : start + ITEMS_PER_WRITE]
+            adds = " ".join(
+                f"a{k}: addProjectV2ItemById(input: {{projectId: $p, contentId: $c{k}}}) {{ item {{ id }} }}"
+                for k in range(len(chunk))
+            )
             declarations = ", ".join(["$p: ID!", *(f"$c{k}: ID!" for k in range(len(chunk)))])
             try:
-                body = graphql(f"mutation({declarations}) {{ {adds} }}", partial=True, p=project["id"],
-                               **{f"c{k}": content for k, (_, content) in enumerate(chunk)})
-                added = cast(dict[str, dict[str, Id] | None], body["data"] or {})
+                body = graphql(
+                    f"mutation({declarations}) {{ {adds} }}",
+                    partial=True,
+                    p=project["id"],
+                    **{f"c{k}": content for k, (_, content) in enumerate(chunk)},
+                )
+                added = cast("dict[str, dict[str, Id] | None]", body["data"] or {})
             except GhError as exc:
                 added = {}
                 failures += [f"{pr}: add failed: {exc}" for pr, _ in chunk]
@@ -1810,11 +2301,14 @@ def cmd_apply(args: argparse.Namespace) -> int:
         # Writes decide ownership from live values, so an item that can't be read is never written.
         known = list(item_ids.items())
         for start in range(0, len(known), 50):
-            chunk = known[start:start + 50]
+            chunk = known[start : start + 50]
             try:
-                live = graphql("query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProjectV2Item { " + ITEM_FIELDS + " } } }",
-                               partial=True, ids=[item_id for _, item_id in chunk])
-                nodes = cast(dict[str, list[ProjectItemNode | None]], live["data"])["nodes"]
+                live = graphql(
+                    "query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProjectV2Item { " + ITEM_FIELDS + " } } }",
+                    partial=True,
+                    ids=[item_id for _, item_id in chunk],
+                )
+                nodes = cast("dict[str, list[ProjectItemNode | None]]", live["data"])["nodes"]
             except GhError as exc:
                 nodes, reason = [None] * len(chunk), str(exc)
             else:
@@ -1844,8 +2338,12 @@ def cmd_apply(args: argparse.Namespace) -> int:
         failures += [f"{pr}: {error}" for pr, error in run_writes(project, jobs + refresh).items()]
         for row in plan["archive"]:
             try:
-                graphql("mutation($p: ID!, $i: ID!) { archiveProjectV2Item(input: {projectId: $p, itemId: $i}) { clientMutationId } }",
-                        p=project["id"], i=row["item"])
+                graphql(
+                    "mutation($p: ID!, $i: ID!) {"
+                    " archiveProjectV2Item(input: {projectId: $p, itemId: $i}) { clientMutationId } }",
+                    p=project["id"],
+                    i=row["item"],
+                )
             except GhError as exc:
                 failures.append(f"{row['pr']}: archive failed: {exc}")
 
@@ -1853,8 +2351,13 @@ def cmd_apply(args: argparse.Namespace) -> int:
     for pr, now, verdict, kept, problems, outcome in rows:
         arrow = f"{verdict['status']} (human override kept)" if kept else verdict["status"]
         extra = f" ⚠ {'; '.join(problems)}" if problems else ""
-        print(f"| {pr} | {now} | {arrow} | {verdict['confidence']} | {verdict['waiting_on']} | {outcome} | {verdict['notes']}{extra} |")
-    if outcomes := collections.Counter((verdict["status"], outcome) for _, _, verdict, _, _, outcome in rows if outcome):
+        print(
+            f"| {pr} | {now} | {arrow} | {verdict['confidence']} | {verdict['waiting_on']} | {outcome}"
+            f" | {verdict['notes']}{extra} |"
+        )
+    if outcomes := collections.Counter(
+        (verdict["status"], outcome) for _, _, verdict, _, _, outcome in rows if outcome
+    ):
         columns = sorted({outcome for _, outcome in outcomes})
         print(f"\n| Lane | {' | '.join(columns)} |\n|---|{'---|' * len(columns)}")
         for status in STATUSES:
@@ -1874,11 +2377,15 @@ def cmd_apply(args: argparse.Namespace) -> int:
 
 def cmd_ingest(args: argparse.Namespace) -> int:
     out = pathlib.Path(args.dir)
-    plan = cast(Plan, json.loads((out / "plan.json").read_text()))
+    plan = cast("Plan", json.loads((out / "plan.json").read_text()))
     pr_of = {entry["dossier"]: entry["pr"] for entry in plan["classify"]}
     batch_prs = [frozenset(pr_of[path] for path in batch) for batch in plan["batches"]]
     path = out / "verdicts.jsonl"
-    lines = {json.loads(line)["pr"]: line for line in path.read_text().splitlines() if line.strip()} if path.exists() else {}
+    lines = (
+        {json.loads(line)["pr"]: line for line in path.read_text().splitlines() if line.strip()}
+        if path.exists()
+        else {}
+    )
 
     problems = []
     for transcript in args.transcripts:
@@ -1889,8 +2396,16 @@ def cmd_ingest(args: argparse.Namespace) -> int:
             except json.JSONDecodeError:
                 continue
             message = record.get("message") if isinstance(record, dict) else None
-            if isinstance(message, dict) and record.get("type") == "assistant" and isinstance(message.get("content"), list):
-                texts += [block["text"] for block in message["content"] if isinstance(block, dict) and block.get("type") == "text"]
+            if (
+                isinstance(message, dict)
+                and record.get("type") == "assistant"
+                and isinstance(message.get("content"), list)
+            ):
+                texts += [
+                    block["text"]
+                    for block in message["content"]
+                    if isinstance(block, dict) and block.get("type") == "text"
+                ]
 
         verdicts: list[object] | None = None
         for text in reversed(texts):
@@ -1900,7 +2415,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
             except json.JSONDecodeError:
                 found = None
             if isinstance(found, list):
-                verdicts = cast(list[object], found)
+                verdicts = cast("list[object]", found)
                 break
         if verdicts is None:
             problems.append(f"{transcript}: no JSON array in the agent's messages; re-run its batch")
@@ -1934,8 +2449,12 @@ def main() -> int:
     collect.add_argument("--repo")
     collect.add_argument("--pr", type=int, action="append", help="only these PR numbers (needs --repo)")
     collect.add_argument("--force", action="store_true")
-    collect.add_argument("--as-of-age", type=int, metavar="DAYS",
-                         help="calibration: judge each PR as it was DAYS after it opened (needs --pr)")
+    collect.add_argument(
+        "--as-of-age",
+        type=int,
+        metavar="DAYS",
+        help="calibration: judge each PR as it was DAYS after it opened (needs --pr)",
+    )
     ingest = sub.add_parser("ingest")
     ingest.add_argument("dir", help="the collect --out directory")
     ingest.add_argument("transcripts", nargs="+", help="classifier output files")
@@ -1943,7 +2462,9 @@ def main() -> int:
     apply_.add_argument("plan")
     apply_.add_argument("verdicts", help="JSON lines, one verdict per PR")
     apply_.add_argument("--apply", action="store_true", help="write; default is a dry run")
-    apply_.add_argument("--only-new", action="store_true", help="write only untriaged cards and refreshes; hold the rest")
+    apply_.add_argument(
+        "--only-new", action="store_true", help="write only untriaged cards and refreshes; hold the rest"
+    )
     args = parser.parse_args()
     if args.cmd == "collect" and args.pr and not args.repo:
         parser.error("--pr needs --repo")

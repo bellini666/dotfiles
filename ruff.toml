@@ -1,0 +1,40 @@
+target-version = "py313"
+line-length = 120
+
+[lint]
+select = ["ALL"]
+ignore = [
+  # Conflicts with the formatter.
+  "COM812",
+  # D211 and D212 win over their opposites.
+  "D203",
+  "D213",
+  # Docstrings are written where they add something the name and signature don't, not on every definition.
+  "D100",
+  "D101",
+  "D102",
+  "D103",
+  "D104",
+  "D105",
+  "D107",
+  # Helpers with one call site are inlined, so long functions are expected.
+  "C901",
+  "PLR0911",
+  "PLR0912",
+  "PLR0915",
+  # Record builders and test factories take many keyword fields.
+  "PLR0913",
+  # CLI scripts: stdout is their interface.
+  "T201",
+  # Scripts here are standalone files, not packages.
+  "INP001",
+  # Personal dotfiles carry no copyright headers.
+  "CPY001",
+  # Scripts only run trusted local commands (git, gh, yq, sh) found on PATH.
+  "S603",
+  "S607",
+]
+
+[lint.per-file-ignores]
+# Test fakes mirror the real signatures, so some arguments go unused.
+"**/test_*.py" = ["S101", "PLR2004", "ARG001"]

@@ -26,6 +26,29 @@ repos:
           - --maxkb=1024
   - repo: local
     hooks:
+      - id: ruff-check
+        name: ruff check
+        language: system
+        types_or:
+          - python
+          - pyi
+        entry: ruff check --fix
+      - id: ruff-format
+        name: ruff format
+        language: system
+        types_or:
+          - python
+          - pyi
+        entry: ruff format
+      # Checks the whole project: a change in one file can break types in another.
+      - id: ty
+        name: ty
+        language: system
+        entry: ty check
+        pass_filenames: false
+        always_run: true
+  - repo: local
+    hooks:
       - id: shfmt
         name: shfmt
         language: system

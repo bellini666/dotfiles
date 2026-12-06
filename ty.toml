@@ -1,0 +1,11 @@
+[environment]
+python-version = "3.13"
+extra-paths = ["agents/hooks/lib", "agents/skills/humanizer/scripts"]
+
+[src]
+exclude = ["agents/skills/skillshare"]
+
+[rules]
+all = "error"
+# `if value:` on an Optional deliberately treats None and empty alike.
+truthiness-test-of-none-union = "ignore"

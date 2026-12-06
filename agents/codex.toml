@@ -1,19 +1,19 @@
 [tui]
 status_line = [
-    "model-with-reasoning",
-    "current-dir",
-    "model",
-    "project-name",
-    "git-branch",
-    "pull-request-number",
-    "run-state",
-    "permissions",
-    "approval-mode",
-    "context-used",
-    "five-hour-limit",
-    "weekly-limit",
-    "codex-version",
-    "task-progress",
+  "model-with-reasoning",
+  "current-dir",
+  "model",
+  "project-name",
+  "git-branch",
+  "pull-request-number",
+  "run-state",
+  "permissions",
+  "approval-mode",
+  "context-used",
+  "five-hour-limit",
+  "weekly-limit",
+  "codex-version",
+  "task-progress",
 ]
 status_line_use_colors = true
 
