@@ -1,6 +1,8 @@
 -- Rex config: https://www.superlogical.com/rex/docs
 
-local terminal = "com.superlogical.terminal"
+local utils = require("utils")
+
+local terminal = utils.terminal
 
 rex.bind("ctrl+b>r", function(ctx)
   local res, err = rex.call(terminal .. ".program_resume_records", {
@@ -63,6 +65,25 @@ rex.bind("ctrl+b>r", function(ctx)
     error(close_err)
   end
   return true
+end)
+
+-- Rex exposes no selection API; copy-on-select puts the selection on the clipboard.
+rex.bind("ctrl+b>x", function(ctx)
+  return utils.split_shell(ctx, [=[print -rz -- "$(pbpaste)"]=])
+end)
+
+-- Agents often end a path with a sentence's full stop, and long paths wrap onto several lines.
+rex.bind("ctrl+b>e", function(ctx)
+  return utils.split_shell(
+    ctx,
+    [=[() {
+  setopt localoptions extendedglob
+  local f=${"$(pbpaste)"//[[:blank:]]#[$'\r\n']##[[:blank:]]#/}
+  f=${${f##[[:space:]\`\'\"]#}%%[[:space:]\`\'\".]#}
+  [[ $f == '~/'* ]] && f=$HOME/${f#\~/}
+  if [[ -f $f ]]; then vi -- "$f" && exit; else print -u2 "not a file: $f"; fi
+}]=]
+  )
 end)
 
 rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
