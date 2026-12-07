@@ -36,6 +36,7 @@
       "$HOME/.wakatime/claude-code",
       "$HOME/.wakatime/ai-sqlite",
       "$HOME/.config/ponytail/band",
+      "$HOME/.config/glab-cli",
       { "path": "$HOME/Library/Application Support/rtk", "when": "macos" }
     ],
     "allow_file": [
@@ -55,7 +56,6 @@
       "$HOME/.local/state/skillshare",
       "$HOME/.local/share/skillshare",
       "$HOME/.config/gh",
-      "$HOME/.config/glab-cli",
       {
         "path": "$HOME/Library/Application Support/rex/agent",
         "when": "macos"
