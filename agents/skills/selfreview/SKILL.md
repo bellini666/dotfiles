@@ -10,20 +10,30 @@ Adversarial pass over your own diff before the user sees it.
 
 ## Behavior
 
-1. Detect base branch (main or master) and take `git merge-base <base> HEAD`. Write `git diff <merge-base>` (commits plus staged and unstaged changes) and the contents of untracked files from `git ls-files --others --exclude-standard` into one file in the scratchpad. Append the paths of the instruction files that apply: every CLAUDE.md and AGENTS.md from each changed file's directory up to the repo root, plus the global ones. Reviewers read that file.
-2. State the intended change in one sentence. Reviewers A (when it runs) and C get it. Reviewers B and D do not, so they judge the code without the author's framing.
-3. Spawn reviewers B, C and D **in the background**, one agent each, all with the shared brief below. B runs on `model: "opus"`, C and D on `model: "sonnet"`. Under ~50 changed lines, spawn one agent that runs all three checklists instead.
-4. While they run, do the correctness pass in the foreground: invoke the `code-review` skill with args `high`. Always pass the level, because the skill otherwise reuses the last one the user typed. It reviews the working tree against the base and verifies its own findings; carry them into the table as `code-review`, verified. When that skill is not available (Codex, older Claude Code), spawn Reviewer A on `model: "opus"` alongside B and C instead.
-5. Verify every BLOCKER and WARN from B, C, D, or A: one verifier per BLOCKER and one for all WARNs together, all on `model: "opus"` and in parallel. Drop everything they refute.
+1. Detect the base: `origin/HEAD`, else `origin/main` or `origin/master`, else local main or master. Take `git merge-base <base> HEAD`. Write `git diff <merge-base>` (commits plus staged and unstaged changes) and the contents of untracked files from `git ls-files --others --exclude-standard` into one file in the scratchpad, skipping binaries, files over ~100 KB, and secrets (`.env*`, keys). Append the paths of the instruction files that apply: every CLAUDE.md and AGENTS.md from each changed file's directory up to the repo root, plus the harness's global one (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`). Reviewers read that file.
+2. State the intended change in one sentence, taken from the user's request, not from what you did. When no request in the session describes the change, take it from the branch's commit messages; when those don't either, ask the user. Reviewers A (when it runs) and C get it. Reviewers B and D do not, so they judge the code without the author's framing.
+3. Spawn reviewers B, C and D **in the background**, one agent each, all with the shared brief below. B runs on `model: "opus"`, C and D on `model: "sonnet"`. Under ~50 changed lines, spawn two agents instead: one `opus` agent for B and D without the intent, and one `sonnet` agent for C with it.
+4. While they run, do the correctness pass in the foreground: invoke the `code-review` skill with args `high`. Always pass the level, because the skill otherwise reuses the last one the user typed. It reviews the working tree against the base but does not verify its findings at this level; carry them into the table as `code-review`: important → BLOCKER, nit → NIT, pre_existing dropped. It never sees the intent, so afterwards check yourself that the diff does everything the intent asks; each gap is a BLOCKER. When that skill is not available (Codex, older Claude Code), spawn Reviewer A on `model: "opus"` alongside B, C and D instead, and skip that check: A does it.
+5. When all have returned, merge duplicate findings. Verify every BLOCKER and WARN from `code-review`, B, C, D, or A, all on `model: "opus"` and in parallel. Every finding from A, C and your intent check, BLOCKERs included, goes to one verifier that also gets the intent. The rest get one verifier per BLOCKER (one for all of them when there are more than three) and one for all WARNs, none of them with the intent. Drop everything they refute.
 6. Fix every confirmed BLOCKER with the smallest change, then report. Invoking this skill is approval for those fixes. WARN and NIT findings are reported only, never fixed without the user's pick. A fix that adds a class or new state goes to the user first.
 
-Skip this for docs-only, config-only, or single-line diffs. When the user asks for a whole-repo review, the reviewers cover the repo instead of the diff.
+Skip this for docs-only, config-only, or single-line diffs.
+
+When the user asks for a whole-repo review, the reviewers cover the repo instead of the diff, and these replace the matching rules above and below:
+
+- The scratchpad file has no diff. It lists every CLAUDE.md and AGENTS.md in the repo plus the global one.
+- There is no intent. A and C skip their intent-based checks and run the rest.
+- Checks on changed files or code cover every file. C skips the `git diff` comment lint and reads comments directly.
+- Reviewer A runs on `model: "opus"` alongside B, C and D, in place of `code-review`.
+- Pre-existing issues are in scope: the shared brief's "introduced or made worse" rule and the verifier's pre-existing check do not apply.
+- BLOCKERs are reported, not fixed.
 
 ## Shared Brief
 
 - Read whole changed files and the callers of changed code, not only the hunks.
-- Do not flag pre-existing issues on lines the diff leaves alone, anything a linter or type checker catches, or style preferences without a CLAUDE.md/AGENTS.md rule behind them. When citing a rule, quote it.
-- Each finding: severity, `file:line`, claim, a failure scenario (concrete input or state → wrong result), and a one-line suggested fix. A BLOCKER without a concrete failure scenario is a WARN.
+- Flag only what the diff introduced or made worse. Do not flag anything the project's configured linter or type checker catches, or style preferences without a CLAUDE.md/AGENTS.md rule or an item in your checklist behind them. When citing a rule, quote it.
+- Each finding: severity, `file:line`, claim, a failure scenario (concrete input or state → wrong result), and a one-line suggested fix.
+- Severity is BLOCKER (ships a bug; needs a failure scenario), WARN (works but carries a risk, waste, or a convention break), or NIT. A suspected bug without a concrete failure scenario is a WARN marked unsure. Anything you're unsure about gets stated as unsure, not dropped and not inflated.
 - Load **writing-tests** when the diff touches tests.
 - If nothing survives, return `clean`.
 
@@ -47,6 +57,7 @@ What outside the diff does this break or slow down?
 - Unbounded work: unbounded querysets, `bulk_create` without batching, loops over unbounded input.
 - Work done inside a lock or transaction that could be done outside it.
 - Missing indexes for new filter/order columns.
+- Deploy safety: migrations the old code can't run against, data migrations without a reverse, changed Celery task signatures while old messages are still queued, changed API or serializer contracts.
 - Silent failures the diff adds: a broad `except` or `contextlib.suppress`, an error caught and only logged before execution continues, a default returned on error, a fallback that hides why the primary path failed, retries that give up without raising, `.get()` defaults hiding a key that must exist. For each catch, list the unrelated errors it would also swallow.
 - Test quality: for each new test, would it fail if the fix were reverted? Reason it through. A test that passes either way guards nothing. Flag anything asserting nothing, or only that a mock was called.
 
@@ -79,20 +90,20 @@ Does the diff break a rule in the instruction files listed in the diff file?
 
 ## Verifier
 
-Receives the BLOCKER and WARN findings, not the intent. For each one, read the cited code and try to disprove it. Return CONFIRMED or REFUTED with one line of evidence. A change being deliberate does not refute a finding.
+Receives the BLOCKER and WARN findings, not the intent, except the one for A's and C's findings and your intent check, which gets it. For each one, read the cited code and try to disprove it. Return CONFIRMED, REFUTED, or UNSURE with one line of evidence. A change being deliberate does not refute a finding.
 
-- A bug: does the failure scenario reach that line, is it guarded elsewhere, is it pre-existing? A scenario that can't be traced through the code is REFUTED.
+- A bug: does the failure scenario reach that line, is it guarded elsewhere, is it pre-existing? A scenario that can't be traced through the code is REFUTED, except a finding marked unsure that you can't settle either way: keep it as unsure.
 - A rule or convention violation: does the quoted rule exist, does it apply to that file, and does the diff break it? It needs no failure scenario.
+- Unneeded code: does the intent require it, or does anything else use it?
 
 ## Output
 
 One table, most severe first:
 
-| # | Severity | File:line | Finding | Suggestion | Verified |
-| - | -------- | --------- | ------- | ---------- | -------- |
+| # | Severity | File:line | Finding | Suggestion | Status |
+| - | -------- | --------- | ------- | ---------- | ------ |
 
-Severity is BLOCKER (ships a bug), WARN (works but violates a convention), or NIT. NITs skip verification.
-`#` numbers rows from 1 so the user can refer to them. Finding and Suggestion are one short sentence each: the problem, then how to fix it. Verified is ✅ when a verifier or `code-review` confirmed it, empty when not checked.
-Anything a reviewer is unsure about gets stated as unsure, not dropped and not inflated.
+NITs skip verification.
+`#` numbers rows from 1 so the user can refer to them. Finding and Suggestion are one short sentence each: the problem, then how to fix it. Status is ✅ when a verifier confirmed it, 🔧 when fixed, ❓ when unsure, empty when not checked.
 
 Report the table before committing anything. If every pass comes back clean, say so in one line.
