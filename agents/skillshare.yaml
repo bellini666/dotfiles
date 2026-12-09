@@ -8,9 +8,12 @@ targets:
   claude:
     skills:
       path: ~/.claude/skills
+      listing_budget: 0.02
   claude-sc:
     agent: claude
     config_dir: ~/dev/sc/.claude
+    skills:
+      listing_budget: 0.02
   codex:
     skills:
       path: ~/.agents/skills
