@@ -1,8 +1,6 @@
 [settings]
 experimental = true
 trusted_config_paths = ["~/.dotfiles"]
-# Trust is bound to file content, so a project mise.toml an agent edits needs `mise trust` again.
-paranoid = ["config"]
 cache_prune_age = "7d"
 idiomatic_version_file_enable_tools = ["python", "node", "ruff"]
 
