@@ -86,4 +86,9 @@ rex.bind("ctrl+b>e", function(ctx)
   )
 end)
 
+for _, dir in ipairs({ "left", "right", "up", "down" }) do
+  rex.bind("ctrl+b>" .. dir, "pane.focus", { direction = dir })
+  rex.bind("ctrl+b>shift+" .. dir, "pane.split", { direction = dir })
+end
+
 rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
