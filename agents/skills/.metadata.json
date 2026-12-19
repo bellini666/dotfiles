@@ -1,44 +1,4 @@
 {
   "version": 1,
-  "entries": {
-    "skillshare": {
-      "source": "github.com/runkids/skillshare/skills/skillshare",
-      "type": "github-subdir",
-      "installed_at": "2026-12-19T11:17:59.816033+01:00",
-      "repo_url": "https://github.com/runkids/skillshare.git",
-      "subdir": "skills/skillshare",
-      "version": "6afb8e2",
-      "tree_hash": "e88c47694b95f1bbb1a6375015271f3dd6ec2178",
-      "commit": "6afb8e264b05a6bdf235fdecfeeac292d8285172",
-      "file_hashes": {
-        "SKILL.md": "sha256:fbe042a0b9914937c8a52288325ea0d954c8f7a48d34f3aaa01fdf9b91bfcf23",
-        "references/TROUBLESHOOTING.md": "sha256:b77e0e5df65150659c09f440f5690269fa9167ee64c0176f7cc971e3ba1cb2b9",
-        "references/audit-review.md": "sha256:8ce54d8440a56078da8d7a1849000ae985346c950de3c49164eab21049ff2924",
-        "references/audit.md": "sha256:9fda8f70080703c9fe19d4b560fde6c5b332caf0993f47f8efafb726d1827e55",
-        "references/backup.md": "sha256:38147eb71afb6563f05122aa84d123fe6c4cb751e825ab4d4e92e378b6cfb85b",
-        "references/extras.md": "sha256:6956854a58e667338edb4e471417b9251734745c08640f5b960f3a93960dec15",
-        "references/hooks.md": "sha256:bf9cd07084de91dfb418b5c65f95d2171df95363eacc755ed803b606eee6854b",
-        "references/init.md": "sha256:bd5206d3f614c6c32b1c930cc07dd93fe893bb041838af12b612f17f55af78e3",
-        "references/install.md": "sha256:d87a43f76607ee12503021a6c81a2b3ff70b091ffc85b8f2db829d8ef51b5653",
-        "references/log.md": "sha256:f726e59328ac1cb367cd7d5eaa257149d7f56ef5c650d9e0f9c7a091c0f9c442",
-        "references/mcp.md": "sha256:1ebd55fd4050c8ed6e44b38341d1640c9e41f004b639f091ef1e31a4c31da6b3",
-        "references/memory-review.md": "sha256:e9fabed005f282c6702788bfe1a01aeca986184d48eadccf3ef0e9f4e465f5e3",
-        "references/native-agents.md": "sha256:31b8b5255344310cf259dac99eff19e609ca3d6b99558e66a7cbe5033e2f02d4",
-        "references/plugins.md": "sha256:d4c72d368bce8c0f5735374ccfddc116fa088e99265920da464732ed00fe5ac0",
-        "references/status.md": "sha256:e0bfb6459e72100af793d220a2672ebeaeca766b31c798f5ae0447e3666216d3",
-        "references/sync.md": "sha256:6feaeab8731bdf7dc0a68eef9b08b4c66c42d61dd7623c47ec0fd9afec417bd5",
-        "references/targets.md": "sha256:84bfea12b0c503cada6a413e475cd806f71bd6a0aa9c3ed92f61a0dd8759085e",
-        "references/trash.md": "sha256:2c708df8e50b415b51713bddfbdb8ea95620e35ed49110946fcfcd0047c66945",
-        "scripts/run.sh": "sha256:e434ebdb7d3ae0b37c00ddc36687bc975da9e766b8cb863f9aed9a624ebbdfa9"
-      }
-    }
-  },
-  "source_baselines": [
-    {
-      "repo_url": "https://github.com/runkids/skillshare.git",
-      "skills": [
-        "skills/skillshare"
-      ]
-    }
-  ]
+  "entries": {}
 }

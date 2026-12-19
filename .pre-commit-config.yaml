@@ -1,6 +1,4 @@
 ---
-# skillshare verifies its installed skill byte-for-byte against upstream hashes
-exclude: ^agents/skills/skillshare/
 repos:
   - repo: local
     hooks:
