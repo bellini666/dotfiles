@@ -202,6 +202,8 @@ def commands(cmd: str, depth: int = 0) -> list[Command]:
         match words:
             case [shell, "-c", script, *_] if shell in SHELLS and script and depth < MAX_DEPTH:
                 out.extend(commands(script, depth + 1))
+            case _:
+                pass
 
     if depth < MAX_DEPTH:
         for inner in quoted_substitutions(strip_heredocs(cmd)):

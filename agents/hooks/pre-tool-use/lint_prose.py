@@ -162,6 +162,8 @@ def check_bash(command: str, cwd: str) -> list[Finding]:
         match c.words:
             case ["cd", target, *_] if target:
                 directory = resolve(directory, HOME_PREFIX.sub(os.environ.get("HOME", ""), target))
+            case _:
+                pass
     message = message_text(cmd, directory)
     pr_text = message_text(COMMIT_SEGMENT.sub("", cmd), directory)
     posted = pr_body or bool(api and MR_API_BODY.search(api))
