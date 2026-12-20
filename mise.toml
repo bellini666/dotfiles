@@ -58,7 +58,6 @@ poppler = { names = { apt = "poppler-utils" } }
 redis = { names = { apt = "redis-server" } }
 sox = "latest"
 sqlite = { names = { apt = "sqlite3" } }
-ttyd = "latest"
 unar = "latest"
 unbound = "latest"
 universal-ctags = "latest"
@@ -109,6 +108,7 @@ zsh = "latest"
 "brew:pup" = { os = "macos" }
 "brew:snitch" = { os = "macos" }
 "brew:tectonic" = { os = "macos" }
+"brew:ttyd" = { os = "macos" }
 "brew:watch" = { os = "macos" }
 "brew:watchman" = { os = "macos" }
 "brew:xmlsectool" = { os = "macos" }
