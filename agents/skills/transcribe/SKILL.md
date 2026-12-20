@@ -36,7 +36,7 @@ Then read the produced `<basename>.txt` and give the user the transcript inline.
 
 `RuntimeError: [metal::Device] Unable to build metal library from source` with
 `monolithic_metal.pcm: Operation not permitted` means the nono sandbox has no
-GPU access. `~/.dotfiles/nono/agent.json` must keep `"allow_gpu": true`; ask the
+GPU access. `~/.dotfiles/nono/safe.json` must keep `"allow_gpu": true`; ask the
 user to fix it and start a new session. Do not fall back to a CPU backend to
 work around it.
 

@@ -2,36 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/main/crates/nono-cli/data/nono-profile.schema.json",
   "meta": {
     "name": "agent",
-    "description": "Personal additions stacked on the nolabs-ai/claude and nolabs-ai/codex packs"
+    "description": "Agent-only grants stacked on safe.json and the nolabs-ai/claude or nolabs-ai/codex pack"
   },
   "groups": {
-    "include": [
-      "mise_manager",
-      "bun_runtime",
-      "rtk_state",
-      { "name": "user_caches_linux", "when": "linux" }
-    ],
+    "include": ["rtk_state"],
     "exclude": ["vscode_macos"]
-  },
-  "security": {
-    "ipc_mode": "full"
-  },
-  "allow_gpu": true,
-  "unsafe_macos_seatbelt_rules": [
-    "(allow ipc-posix-shm-write-unlink)",
-    "(allow mach-register (global-name-regex #\"^(org\\.chromium\\.Chromium|com\\.google\\.Chrome|com\\.google\\.chrome\\.for\\.testing)\\.MachPortRendezvousServer\\.\") (global-name-regex #\"^(org\\.chromium|com\\.google\\.Chrome|com\\.google\\.chrome\\.for\\.testing)\\.crashpad\\.child_port_handshake\\.\"))"
-  ],
-  "linux": {
-    "af_unix_mediation": "pathname"
   },
   "filesystem": {
     "allow": [
-      "$HOME/.go/pkg/mod",
-      "$HOME/.cargo/registry",
-      "$HOME/.cargo/git",
-      "$HOME/.npm",
-      "$HOME/.bun/install/cache",
-      "$HOME/.local/share/pnpm/store",
       "$HOME/.wakatime/claude-code",
       "$HOME/.wakatime/ai-sqlite",
       "$HOME/.config/ponytail/band",
@@ -47,7 +25,6 @@
       "$HOME/.wakatime/wakatime-internal-ai-parsing.json"
     ],
     "read": [
-      "$HOME/.dotfiles",
       "$HOME/dev",
       "$HOME/.config/rex",
       "$HOME/.wakatime",
@@ -69,115 +46,17 @@
         "when": "macos"
       }
     ],
-    "read_file": [
-      "$HOME/.ssh/config",
-      "$HOME/.wakatime.cfg",
-      "$HOME/.zshenv",
-      "$HOME/.zshrc",
-      "$HOME/.zsh_plugins.txt",
-      "$HOME/.zsh_plugins.zsh"
-    ],
-    "bypass_protection": [
-      "$HOME/.ssh/config",
-      "$HOME/.ssh/known_hosts",
-      "$HOME/.zshenv",
-      "$HOME/.zshrc"
-    ],
-    "deny": [
-      {
-        "path": "$HOME/Library/Application Support/rex/server.sock",
-        "when": "macos"
-      },
-      { "path": "$HOME/.rd/docker.sock", "when": "macos" },
-      { "path": "$HOME/.docker/run", "when": "macos" },
-      { "path": "/var/run/docker.sock", "when": "macos" },
-      { "path": "/var/run/com.docker.vmnetd.sock", "when": "macos" },
-      { "path": "/var/run/vpncontrol.sock", "when": "macos" },
-      { "path": "/var/run/ovpnhelper_service.sock", "when": "macos" },
-      { "path": "/var/run/agent_ovpnconnect.sock", "when": "macos" }
-    ]
-  },
-  "diagnostics": {
-    "redaction": {
-      "extra_env_vars": [
-        "*TOKEN*",
-        "*SECRET*",
-        "*PASSWORD*",
-        "*CREDENTIAL*",
-        "*_KEY"
-      ]
-    }
+    "read_file": ["$HOME/.ssh/config", "$HOME/.wakatime.cfg"],
+    "bypass_protection": ["$HOME/.ssh/config", "$HOME/.ssh/known_hosts"]
   },
   "environment": {
     "allow_vars": [
-      "PATH",
-      "HOME",
-      "USER",
-      "LOGNAME",
-      "SHELL",
-      "PWD",
-      "TERM",
-      "TERM_PROGRAM",
-      "TERM_PROGRAM_VERSION",
-      "TERMINFO",
-      "COLORTERM",
-      "GHOSTTY_*",
-      "LANG",
-      "LC_*",
-      "TZ",
-      "TMPDIR",
-      "XDG_*",
       "SSH_AUTH_SOCK",
-      "EDITOR",
-      "VISUAL",
-      "PAGER",
-      "LESS",
-      "MANPATH",
-      "GIT_EDITOR",
-      "GIT_SSH",
-      "DOTFILES_DIR",
-      "RIPGREP_CONFIG_PATH",
-      "HOMEBREW_*",
-      "MISE_*",
-      "__MISE_*",
-      "VIRTUAL_ENV",
-      "PIP_REQUIRE_VIRTUALENV",
-      "UV_*",
-      "PYTHON*",
-      "PYTEST_*",
-      "SSL_CERT_*",
-      "REQUESTS_CA_BUNDLE",
-      "CURL_CA_BUNDLE",
-      "NODE_EXTRA_CA_CERTS",
-      "GOPATH",
-      "GOBIN",
-      "GOROOT",
-      "GOPRIVATE",
-      "CARGO_*",
-      "RUSTUP_HOME",
-      "RUSTUP_TOOLCHAIN",
-      "DENO_INSTALL_ROOT",
-      "PERL_LOCAL_LIB_ROOT",
-      "COREPACK_ENABLE_AUTO_PIN",
       "CLAUDE_CONFIG_DIR",
       "CLAUDE_CODE_*",
       "CODEX_HOME",
       "REX_*",
       "OSC7577_TOKEN"
-    ],
-    "deny_vars": [
-      "HOMEBREW_*TOKEN*",
-      "MISE_*TOKEN*",
-      "__MISE_*TOKEN*",
-      "UV_*TOKEN*",
-      "CARGO_*TOKEN*",
-      "*SECRET*",
-      "*PASSWORD*"
-    ],
-    "set_vars": {
-      "AGENT_SANDBOX": "nono",
-      "__MISE_REQUIRE_EXPLICIT_TRUST": "1",
-      "UV_TOOL_DIR": "$HOME/.cache/uv-sandbox-tools"
-    }
+    ]
   }
 }

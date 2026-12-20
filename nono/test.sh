@@ -83,6 +83,8 @@ for f in "${DOTFILES_DIR}"/nono/*.json; do
   must_pass "nono profile validate --strict '${f}'"
 done
 must_pass "ls '${HOME}/dev' '${HOME}/.config/rex'"
+must_pass "safe true"
+must_pass "nono profile show safe >/dev/null && nono profile show agent >/dev/null"
 must_pass "head -c1 '${HOME}/.zshrc' '${HOME}/.wakatime.cfg' '${HOME}/.ssh/config' '${HOME}/.config/git/ignore'"
 must_pass "ssh-add -l"
 must_pass "git ls-remote git@github.com:bellini666/dotfiles.git HEAD"

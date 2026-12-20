@@ -10,6 +10,7 @@
 "~/.config/rex" = "rex"
 "~/.config/git/attributes" = "git/gitattributes"
 "~/.config/git/ignore" = "git/gitignore"
+"~/.config/nono/profiles/safe.json" = "nono/safe.json"
 "~/.config/nono/profiles/agent.json" = "nono/agent.json"
 "~/.config/nono/profiles/rex.json" = "nono/rex.json"
 "~/.config/nono/profiles/docker.json" = "nono/docker.json"

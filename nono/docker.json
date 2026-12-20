@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/main/crates/nono-cli/data/nono-profile.schema.json",
   "meta": {
     "name": "docker",
-    "description": "Reopens the Rancher Desktop Docker socket that agent.json denies: NONO_EXTENDS=docker claude"
+    "description": "Reopens the Rancher Desktop Docker socket that safe.json denies: NONO_EXTENDS=docker claude"
   },
   "filesystem": {
     "unix_socket": ["$HOME/.rd/docker.sock"],
