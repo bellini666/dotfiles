@@ -53,7 +53,7 @@ Arguments: a project URL, plus optional `--repo OWNER/REPO`, `--pr N` (repeatabl
    ```bash
    T ingest DIR OUTPUT_FILE...
    ```
-   It copies each agent's verdict array into `DIR/verdicts.jsonl` and prints which batches are still missing. A `FAILED` line names a transcript with no array, or one that doesn't match exactly one batch; re-run that batch once and ingest again, then report it. Only if ingest can't read the transcripts, copy the arrays into `verdicts.jsonl` by hand, one JSON object per line.
+   It copies each agent's verdict array into `DIR/verdicts.jsonl` and prints which batches are still missing. A `FAILED` line names a transcript with no array, or one that doesn't match exactly one batch; re-run that batch once and ingest again, then report it. Ingest reads the array from the agent's last text or hand-back message.
 4. **Dry run:** `T apply DIR/plan.json DIR/verdicts.jsonl`. Show the table and any `⚠` downgrades or `FAILED` lines, then ask once whether to write.
 5. **Apply** in the background: `T apply DIR/plan.json DIR/verdicts.jsonl --apply`. A non-zero exit lists the PRs that failed. Those PRs keep a pending stamp, so the next run redoes them.
 

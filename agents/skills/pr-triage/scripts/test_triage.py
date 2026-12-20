@@ -1124,6 +1124,48 @@ def test_ingest_copies_each_batch_once() -> None:
     assert "t2" in out[1]
 
 
+def test_ingest_reads_hand_backs() -> None:
+    def text(prs: list[str]) -> dict[str, object]:
+        return {"type": "text", "text": json.dumps([{"pr": pr, "category": "quick"} for pr in prs])}
+
+    def hand_back(message: str) -> dict[str, object]:
+        return {"type": "tool_use", "id": "t", "name": "SubagentHandback", "input": {"message": message}}
+
+    def ingest(*blocks: dict[str, object]) -> tuple[int, list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            entries = [triage.PlanEntry(pr=f"o/r#{n}", dossier=f"d{n}", outcome="") for n in (1, 2)]
+            plan = triage.Plan(
+                url=PROJECT_URL,
+                as_of=False,
+                classify=entries,
+                batches=[["d1"], ["d2"]],
+                skipped=[],
+                archive=[],
+                refresh=[],
+            )
+            (root / "plan.json").write_text(json.dumps(plan))
+            records = [{"type": "assistant", "message": {"content": [block]}} for block in blocks]
+            (root / "t").write_text("\n".join(json.dumps(r) for r in records))
+            out: list[str] = []
+            with mock.patch("builtins.print", lambda *a: out.append(" ".join(map(str, a)))):
+                code = triage.cmd_ingest(argparse.Namespace(dir=tmp, transcripts=[str(root / "t")]))
+            prs = [str(json.loads(line)["pr"]) for line in (root / "verdicts.jsonl").read_text().splitlines()]
+        return code, prs, out
+
+    one = json.dumps([{"pr": "o/r#1", "category": "quick"}])
+    assert ingest(hand_back(one))[:2] == (0, ["o/r#1"])
+    assert ingest(text(["o/r#1"]))[:2] == (0, ["o/r#1"])
+    assert ingest(text(["o/r#1", "o/r#2"]), hand_back(one))[:2] == (0, ["o/r#1"]), "the last array wins"
+    assert ingest(hand_back(json.dumps([{"pr": "o/r#1", "category": "x"}, {"pr": "o/r#2"}])), text(["o/r#1"]))[:2] == (
+        0,
+        ["o/r#1"],
+    ), "the last array wins"
+    code, prs, out = ingest(hand_back("done, nothing to report"))
+    assert (code, prs) == (1, [])
+    assert any(line.startswith("FAILED") and "no JSON array" in line for line in out), out
+
+
 def test_prune_refuses_while_cards_sit_on_old_options() -> None:
     status = FIELDS["Status"]
     fields = {

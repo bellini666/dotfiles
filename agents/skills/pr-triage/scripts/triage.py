@@ -2424,11 +2424,15 @@ def cmd_ingest(args: argparse.Namespace) -> int:
                 and record.get("type") == "assistant"
                 and isinstance(message.get("content"), list)
             ):
-                texts += [
-                    block["text"]
-                    for block in message["content"]
-                    if isinstance(block, dict) and block.get("type") == "text"
-                ]
+                for block in message["content"]:
+                    if not isinstance(block, dict):
+                        continue
+                    if block.get("type") == "text":
+                        texts.append(block["text"])
+                    elif block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
+                        handed = (block.get("input") or {}).get("message")
+                        if isinstance(handed, str):
+                            texts.append(handed)
 
         verdicts: list[object] | None = None
         for text in reversed(texts):
