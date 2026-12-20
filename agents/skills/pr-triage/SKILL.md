@@ -76,6 +76,7 @@ Arguments: a project URL, plus optional `--repo OWNER/REPO`, `--pr N` (repeatabl
   - Decide, Salvage and Close: Maintainer.
   - Quick win and Review with a draft, conflicts, a missing release file or a failing required check: Author while the author was active in the last 90 days, Maintainer after that.
   - Otherwise: the classifier's call.
+- **Follow-up** is mechanical and recomputed every run, even on cards a human moved. In option order: `Author answered` (the author commented or pushed after a maintainer's last ask), `Maintainer engaged` (a maintainer approved or committed, and no ask is open), `Untouched` (no maintainer activity), `Awaiting author`. Quick wins groups by it, in that order, then sorts by Author active, newest first.
 - **Alt lane** holds the classifier's second choice. It is empty when it would equal the lane.
 - The classifier can add only judgment signals. Values outside the field options are rejected. Notes are assembled from `why`, `risk` and `next`, each capped.
 - **Status** is written only when it is empty, `Untriaged`, or still the bot's last verdict, including cards on the old A-E options. A card a human moved stays put, and the table marks it "human override kept".
@@ -88,7 +89,7 @@ Arguments: a project URL, plus optional `--repo OWNER/REPO`, `--pr N` (repeatabl
   An item whose request fails skips its later requests and keeps the pending stamp, so the next run still treats Status and Notes as the bot's and retries it.
 
 - **Live values:** apply reads every item before writing. An item it can't read is not written.
-- **Refresh** writes only Size, the mechanical signals, the two activity dates, and Waiting on by the rules above while Status is still the bot's. It keeps judgment and account signals, and never touches Status or Notes.
+- **Refresh** writes only Size, the mechanical signals, the two activity dates, Follow-up, and Waiting on by the rules above while Status is still the bot's. It keeps judgment and account signals, and never touches Status or Notes.
 - **Privacy and shape:** collect and apply refuse a public project, or one missing any field or option (re-run setup).
 - **Closed PRs** are classified and shown with their outcome, but never written.
 

@@ -85,6 +85,7 @@ def make_dossier(
         core_commit=False,
         author_active="2026-01-02T00:00:00Z",
         maintainer_active=None,
+        follow_up="Untouched",
         signals=list(signals),
         guidelines_file="g",
     )
@@ -571,6 +572,26 @@ def test_conflicts_and_abandoned() -> None:
     )
 
 
+def test_follow_up_tracks_who_moved_last() -> None:
+    asked = comment("core1", "2025-12-31T00:00:00Z")
+    answered = comment("alice", "2026-01-01T00:00:00Z")
+    asked_again = comment("core1", "2026-01-02T00:00:00Z")
+    pushed = make_commit("address review", "alice", "alice")
+    cases = [
+        (make_pr(), "Untouched"),
+        (make_pr(comments=(asked,)), "Awaiting author"),
+        (make_pr(comments=(asked, answered)), "Author answered"),
+        (make_pr(comments=(asked,), commits=(pushed,)), "Author answered"),
+        (make_pr(comments=(asked, answered, asked_again)), "Awaiting author"),
+        (make_pr(reviews=(("core1", "APPROVED"),)), "Maintainer engaged"),
+        (make_pr(commits=(make_commit("finish the fix", "core1", "core1"),)), "Maintainer engaged"),
+        (make_pr(commits=(make_commit("Merge branch 'main' into fix", "core1", "core1"),)), "Maintainer engaged"),
+    ]
+    for n, (pr, expected) in enumerate(cases):
+        assert facts_of(pr)["follow_up"] == expected, (n, facts_of(pr)["follow_up"], expected)
+    assert normalized("quick")["follow_up"] == "Untouched"
+
+
 def test_required_checks_decide_ci_failing() -> None:
     optional = triage.Context(name="e2e", conclusion="FAILURE", isRequired=False)
     required = triage.Context(name="unit", conclusion="SUCCESS", isRequired=True)
@@ -841,6 +862,7 @@ def test_refresh_keeps_judgment_signals_of_unchanged_prs() -> None:
     assert isinstance(signals, list)
     assert "ci-failing" not in signals
     assert {"pr-burst", "real-bug", "no-tests"} <= set(signals)
+    assert plan["refresh"][0]["values"]["Follow-up"] == "Untouched"
 
 
 def test_skip_rule() -> None:
@@ -1150,6 +1172,7 @@ def spec_view(name: str, **change: object) -> dict[str, object]:
         "layout": f"{layout.upper()}_LAYOUT",
         "filter": filter_,
         "fields": {"nodes": [{"name": f} for f in visible]},
+        "groupByFields": {"nodes": [{"name": triage.VIEW_GROUPS[name]}] if name in triage.VIEW_GROUPS else []},
         "sortByFields": {"nodes": [{"direction": direction.upper(), "field": {"name": sort_field}}]},
     }
     return view | change
@@ -1165,17 +1188,23 @@ def test_setup_recreates_drifted_views_and_lists_missing_workflows() -> None:
     }
     fake = FakeGitHub({}, fields=fields, readme='```toml\nrepos = ["o/r", "o/s"]\nmaintainer_team = "core"\n```\n')
     fake.views = [spec_view(name) for name, *_ in triage.VIEWS if name not in ("Stale", "Decide")]
-    fake.views += [spec_view("Decide", filter="is:open"), {**spec_view("Board"), "id": "V_default", "name": "View 1"}]
+    fake.views = [v for v in fake.views if v["name"] != "Quick wins"]
+    fake.views += [
+        spec_view("Quick wins", groupByFields={"nodes": []}),
+        spec_view("Decide", filter="is:open"),
+        {**spec_view("Board"), "id": "V_default", "name": "View 1"},
+    ]
     fake.workflows = [
         {"name": "Item closed", "enabled": True},
         {"name": "Item reopened", "enabled": False},
         {"name": "Auto-add strawberry", "enabled": True},
     ]
     printed: list[str] = []
-    posted: list[str] = []
+    bodies: dict[str, dict[str, object]] = {}
 
     def gh(*args: str, stdin: str | None = None, graphql_body: bool = False) -> str:
-        posted.append(json.loads(stdin or "{}").get("name", ""))
+        body = json.loads(stdin or "{}")
+        bodies[body.get("name", "")] = body
         return "{}"
 
     args = argparse.Namespace(owner="o", org=True, number=8, team=None, prune=False)
@@ -1185,14 +1214,11 @@ def test_setup_recreates_drifted_views_and_lists_missing_workflows() -> None:
         mock.patch("builtins.print", lambda *a: printed.append(" ".join(map(str, a)))),
     ):
         assert triage.cmd_setup(args) == 0
-    assert fake.deleted_views == ["V_default", "V_Decide"], (
-        fake.deleted_views,
-        posted,
-    )
-    assert posted == ["Decide", "Stale"], (
-        fake.deleted_views,
-        posted,
-    )
+    posted = list(bodies)
+    assert fake.deleted_views == ["V_default", "V_Quick wins", "V_Decide"], (fake.deleted_views, posted)
+    assert posted == ["Quick wins", "Decide", "Stale"], (fake.deleted_views, posted)
+    assert bodies["Quick wins"]["group_by"] == [fields["Follow-up"]["databaseId"]]
+    assert "group_by" not in bodies["Decide"]
     todo = "\n".join(printed)
     assert "Item reopened: enable" in todo, todo
     assert "Item closed: enable" not in todo, todo

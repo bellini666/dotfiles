@@ -151,6 +151,7 @@ AUTHOR_BLOCKERS = {"draft", "conflicts", "no-release-file", "ci-failing"}
 ADOPT_SIGNALS = {"agreed-feature", "implements-maintainer-design", "real-bug"}
 SIZES = ("XS", "S", "M", "L", "XL")
 QUICK_SIZES = ("XS", "S")
+FOLLOW_UPS = ("Author answered", "Maintainer engaged", "Untouched", "Awaiting author")
 NOTE_PARTS = (("why", "Why", 180), ("risk", "Risk", 80), ("next", "Next", 50))
 
 
@@ -166,6 +167,7 @@ FIELDS: dict[str, tuple[str, dict[str, Option] | None]] = {
         {name: (color, "") for name, (color, _) in STATUSES.items() if name in CATEGORY_STATUS.values()},
     ),
     "Waiting on": ("SINGLE_SELECT", {"Maintainer": ("BLUE", ""), "Author": ("GRAY", "")}),
+    "Follow-up": ("SINGLE_SELECT", options(FOLLOW_UPS)),
     "Size": ("SINGLE_SELECT", options(SIZES)),
     "Signals": ("MULTI_SELECT", options(MECHANICAL_SIGNALS) | options(JUDGMENT_SIGNALS, "PURPLE")),
     "Notes": ("TEXT", None),
@@ -214,6 +216,7 @@ VIEWS = (
     ),
     ("Low confidence", "table", "is:open confidence:Low", (*TABLE_FIELDS, "Bot verdict"), "Confidence", "asc"),
 )
+VIEW_GROUPS = {"Quick wins": "Follow-up"}
 README_TEMPLATE = """Private PR triage board, filled by the `pr-triage` skill.
 
 ```toml
@@ -486,6 +489,7 @@ class ViewNode(TypedDict):
     layout: str
     filter: str | None
     fields: Nodes[Named]
+    groupByFields: Nodes[Named]
     sortByFields: Nodes[SortNode]
 
 
@@ -668,6 +672,7 @@ class Facts(TypedDict):
     core_commit: bool
     author_active: str
     maintainer_active: str | None
+    follow_up: str
     signals: list[str]
     guidelines_file: str
 
@@ -717,6 +722,7 @@ class Verdict(TypedDict):
     size: str
     author_active: str
     maintainer_active: str
+    follow_up: str
 
 
 class PlanEntry(TypedDict):
@@ -950,6 +956,7 @@ def cmd_setup(args: argparse.Namespace) -> int:
     query = """query($p: ID!) { node(id: $p) { ... on ProjectV2 {
       views(first: 50) { nodes { id name layout filter
         fields(first: 50) { nodes { ... on ProjectV2FieldCommon { name } } }
+        groupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } }
         sortByFields(first: 5) { nodes { direction field { ... on ProjectV2FieldCommon { name } } } } } }
       workflows(first: 50) { nodes { name enabled } } } } }"""
     node = cast("dict[str, SetupNode]", graphql(query, p=project["id"])["data"])["node"]
@@ -961,11 +968,13 @@ def cmd_setup(args: argparse.Namespace) -> int:
         )
         print("deleted the default View 1")
     for name, layout, filter_, visible, sort_field, direction in VIEWS:
+        group = [VIEW_GROUPS[name]] if name in VIEW_GROUPS else []
         if have := views.get(name):
             same = (
                 have["layout"] == f"{layout.upper()}_LAYOUT"
                 and (have["filter"] or "") == filter_
                 and {f["name"] for f in have["fields"]["nodes"]} == {f for f in visible if f in fields}
+                and [f["name"] for f in have["groupByFields"]["nodes"]] == group
                 and [(s["field"]["name"], s["direction"]) for s in have["sortByFields"]["nodes"]]
                 == [(sort_field, direction.upper())]
             )
@@ -980,6 +989,8 @@ def cmd_setup(args: argparse.Namespace) -> int:
             "visible_fields": [fields[f]["databaseId"] for f in visible if f in fields],
             "sort_by": [[fields[sort_field]["databaseId"], direction]],
         }
+        if group:
+            view["group_by"] = [fields[f]["databaseId"] for f in group]
         if layout == "board":
             view["vertical_group_by"] = [fields["Status"]["databaseId"]]
         gh(
@@ -1383,6 +1394,7 @@ class PrFacts(TypedDict):
     core_commit: bool
     author_active: str
     maintainer_active: str | None
+    follow_up: str
     signals: set[str]
 
 
@@ -1445,6 +1457,12 @@ def pr_facts(
     carried = maintainer_committed is not None and maintainer_committed > author_active
     if idle and not carried and (signals & {"draft", "ci-failing", "changes-requested"} or asked_last):
         signals.add("abandoned")
+    if maintainer_active is None:
+        follow_up = "Untouched"
+    elif maintainer_asked is not None:
+        follow_up = "Author answered" if author_active > maintainer_asked else "Awaiting author"
+    else:
+        follow_up = "Maintainer engaged"
 
     return PrFacts(
         size=size,
@@ -1455,6 +1473,7 @@ def pr_facts(
         core_commit=maintainer_commit,
         author_active=author_active,
         maintainer_active=maintainer_active,
+        follow_up=follow_up,
         signals=signals,
     )
 
@@ -1848,6 +1867,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 "Signals": sorted(facts["signals"] | kept),
                 "Author active": facts["author_active"][:10],
                 "Maintainer active": (facts["maintainer_active"] or "")[:10],
+                "Follow-up": facts["follow_up"],
             }
             lane = {status: category for category, status in CATEGORY_STATUS.items()}.get(board.get("Status", ""))
             if lane and board.get("Status") == board.get("Bot verdict"):
@@ -1938,6 +1958,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 core_commit=facts["core_commit"],
                 author_active=facts["author_active"],
                 maintainer_active=facts["maintainer_active"],
+                follow_up=facts["follow_up"],
                 signals=sorted(signals),
                 guidelines_file=str(guidelines_file),
             ),
@@ -2106,6 +2127,7 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
         size=facts["size"],
         author_active=facts["author_active"][:10],
         maintainer_active=(facts["maintainer_active"] or "")[:10],
+        follow_up=facts["follow_up"],
     ), problems
 
 
@@ -2139,6 +2161,7 @@ def plan_writes(current: dict[str, str], verdict: Verdict, state: str) -> tuple[
         "Signals": verdict["signals"],
         "Author active": verdict["author_active"],
         "Maintainer active": verdict["maintainer_active"],
+        "Follow-up": verdict["follow_up"],
     }
     if status_writable:
         second["Status"] = verdict["status"]
