@@ -29,6 +29,7 @@ CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"
 
 [tools]
 # tools
+arbitre = 'latest'
 argocd = 'latest'
 ast-grep = 'latest'
 aws-cli = 'latest'
@@ -50,7 +51,6 @@ fzf = 'latest'
 gitleaks = 'latest'
 glab = 'latest'
 helm = 'latest'
-jactionlint = 'latest'
 jj = 'latest'
 jq = 'latest'
 k9s = 'latest'
