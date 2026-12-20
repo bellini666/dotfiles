@@ -92,3 +92,7 @@ for _, dir in ipairs({ "left", "right", "up", "down" }) do
 end
 
 rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
+
+-- neovim uses those
+rex.unbind("alt+left")
+rex.unbind("alt+right")
