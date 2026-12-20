@@ -793,7 +793,7 @@ def graphql(query: str, *, partial: bool = False, **variables: object) -> Respon
         # a create may have landed before the error, so retrying it can make a duplicate.
         transient = not CREATE_MUTATION.search(query) and (
             not isinstance(body, dict)
-            or re.search(r"\b50[234]\b|bad gateway|server error|timed? ?out|something went wrong", problem)
+            or re.search(r"\b50[234]\b|bad gateway|server error|timed? ?out|something went wrong", problem) is not None
         )
         if transient and attempt < RETRIES - 1:
             time.sleep(10 * (attempt + 1))
@@ -930,14 +930,14 @@ def cmd_setup(args: argparse.Namespace) -> int:
         key = "multiSelectOptions" if data_type == "MULTI_SELECT" else "singleSelectOptions"
         if field is None:
             create: dict[str, object] = {"projectId": project["id"], "dataType": data_type, "name": name}
-            if spec:
+            if spec is not None:
                 create[key] = option_inputs(spec, {})
             graphql(
                 "mutation($i: CreateProjectV2FieldInput!) { createProjectV2Field(input: $i) { clientMutationId } }",
                 i=create,
             )
             print(f"created field {name}")
-        elif spec and list(field["options"])[: len(spec)] != list(spec):
+        elif spec is not None and list(field["options"])[: len(spec)] != list(spec):
             # On an existing project, unknown options stay at the end so no item loses its value.
             extra = {} if fresh else {opt: ("GRAY", "") for opt in field["options"] if opt not in spec}
             update = {"fieldId": field["id"], key: option_inputs(spec | extra, field["options"])}
@@ -1204,8 +1204,8 @@ def author_research(
     data = cast("dict[str, Search[SearchPr] | None]", response["data"] or {})
     user = cast("dict[str, dict[str, str] | None]", response["data"] or {}).get("user")
     org_search, ext_search = data.get("org") or Search(), data.get("ext") or Search()
-    org_prs = [n for n in org_search.get("nodes", []) if n]
-    ext = [n for n in ext_search.get("nodes", []) if n]
+    org_prs = [n for n in org_search.get("nodes", []) if n is not None]
+    ext = [n for n in ext_search.get("nodes", []) if n is not None]
 
     def closer(pr: SearchPr) -> str | None:
         nodes = pr.get("timelineItems", Nodes(nodes=[]))["nodes"]
@@ -1214,14 +1214,16 @@ def author_research(
     year_ago, month_ago = iso(end - dt.timedelta(days=365)), iso(end - dt.timedelta(days=30))
     org_done = [n for n in org_prs if (n.get("closedAt") or "~") <= created]
     rejected = [
-        n for n in org_done if not n.get("merged") and closer(n) in core and (n.get("closedAt") or "") >= year_ago
+        n
+        for n in org_done
+        if not n.get("merged", False) and closer(n) in core and (n.get("closedAt") or "") >= year_ago
     ]
     recent = [n for n in ext if n.get("createdAt", "") >= month_ago]
     ext_done = [n for n in ext if (n.get("closedAt") or "~") <= created]
     hours = [
         (parse_time(str(n.get("closedAt"))) - parse_time(n.get("createdAt", ""))).total_seconds() / 3600
         for n in ext_done
-        if not n.get("merged")
+        if not n.get("merged", False)
     ]
     titles = [" ".join(re.findall(r"[a-z]+", n.get("title", "").lower())[:4]) for n in ext]
     repeats = collections.Counter(titles)
@@ -1229,7 +1231,7 @@ def author_research(
     profile = Profile(
         known=user is not None,
         window_end=day,
-        account_age_days=(end - parse_time(user["createdAt"])).days if user else None,
+        account_age_days=(end - parse_time(user["createdAt"])).days if user is not None else None,
         org_prs=org_search.get("issueCount", 0),
         org_merged=sum(bool(n.get("merged")) for n in org_done),
         org_closed_by_core_last_year=len(rejected),
@@ -1424,7 +1426,7 @@ def pr_facts(
     author_active, maintainer_active, maintainer_asked, maintainer_committed = activity(pr, login, core, config)
 
     signals = set()
-    if config["release_file"] and config["release_file"] not in paths:
+    if config["release_file"] is not None and config["release_file"] not in paths:
         signals.add("no-release-file")
     if not pr["closingIssuesReferences"]["nodes"] and not re.search(r"#\d+|/issues/\d+", pr["body"] or ""):
         signals.add("no-issue")
@@ -1449,7 +1451,7 @@ def pr_facts(
         signals.add("maintainer-commit")
     if "CHANGES_REQUESTED" in reviews.values():
         signals.add("changes-requested")
-    if maintainer_active:
+    if maintainer_active is not None:
         signals.add("maintainer-engaged")
     idle = (now - parse_time(author_active)).days >= ABANDONED_DAYS
     asked_last = maintainer_asked is not None and maintainer_asked > author_active
@@ -1504,12 +1506,12 @@ def fetch_extras(repo: str, number: int, refs: list[int]) -> tuple[list[Context]
     rollup = (
         cast("dict[str, dict[str, Nodes[Context | None]] | None]", found.get("pr") or {}).get("statusCheckRollup") or {}
     )
-    contexts = [c for c in rollup.get("contexts", Nodes(nodes=[]))["nodes"] if c]
+    contexts = [c for c in rollup.get("contexts", Nodes(nodes=[]))["nodes"] if c is not None]
     items: list[tuple[str, Issue]] = []
     for n in refs:
-        if node := found.get(f"i{n}"):
+        if (node := found.get(f"i{n}")) is not None:
             items.append(("pr" if node.get("__typename") == "PullRequest" else "issue", cast("Issue", node)))
-        elif node := found.get(f"d{n}"):
+        elif (node := found.get(f"d{n}")) is not None:
             items.append(("discussion", cast("Issue", node)))
     return contexts, items
 
@@ -1527,7 +1529,11 @@ def to_item(kind: str, node: Issue, *, repo: str, people: People, cutoff: str | 
         comments = sorted(chosen, key=lambda c: c["createdAt"])
     else:
         comments = core_comments[-3:]
-    state = "MERGED" if node.get("merged") else node.get("state") or ("CLOSED" if node.get("closed") else "OPEN")
+    state = (
+        "MERGED"
+        if node.get("merged", False)
+        else node.get("state") or ("CLOSED" if node.get("closed", False) else "OPEN")
+    )
 
     item = Item(
         ref=f"{node.get('repository', {}).get('nameWithOwner', repo)}#{node['number']}",
@@ -1578,7 +1584,7 @@ def related_history(
     found: dict[str, Item] = {}
     for alias in searches:
         for node in (data.get(alias) or Search()).get("nodes", []):
-            if not node or "number" not in node or (cutoff and node.get("createdAt", "") > cutoff):
+            if not node or "number" not in node or (cutoff is not None and node.get("createdAt", "") > cutoff):
                 continue
             kind = "discussion" if "closed" in node else "pr" if "merged" in node else "issue"
             item = to_item(kind, node, repo=repo, people=people, cutoff=cutoff, full=False)
@@ -1659,7 +1665,7 @@ def repo_guidelines(repo: str) -> dict[str, str]:
         for source in ("repo", "org"):
             blobs_found = data.get(source) or {}
             hits = [(blobs_found.get(f"{key}{i}") or {}).get("text") for i in range(len(candidates))]
-            if text := next((t for t in hits if t), None):
+            if (text := next((t for t in hits if bool(t)), None)) is not None:
                 found[key] = cap(text, 20000)
                 break
     return found
@@ -1794,7 +1800,9 @@ def cmd_collect(args: argparse.Namespace) -> int:
             )["data"]
             found_kinds = cast("dict[str, dict[str, dict[str, str] | None]]", data or {}).get("repository") or {}
             prs_here |= {
-                int(alias[1:]) for alias, kind in found_kinds.items() if kind and kind["__typename"] == "PullRequest"
+                int(alias[1:])
+                for alias, kind in found_kinds.items()
+                if kind is not None and kind["__typename"] == "PullRequest"
             }
         for key, numbers in refs.items():
             if key.startswith(f"{repo}#"):
@@ -1870,7 +1878,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 "Follow-up": facts["follow_up"],
             }
             lane = {status: category for category, status in CATEGORY_STATUS.items()}.get(board.get("Status", ""))
-            if lane and board.get("Status") == board.get("Bot verdict"):
+            if lane is not None and board.get("Status") == board.get("Bot verdict"):
                 fresh["Waiting on"] = waiting_for(
                     lane, facts["signals"] | kept, facts["author_active"], now, board.get("Waiting on") or "Maintainer"
                 )
@@ -2090,7 +2098,7 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
             failed = "the activity dates don't show it abandoned"
         elif reason == "declined" and not ("conflicts-with-decision" in signals and cites & set(meta["core_refs"])):
             failed = "declined needs `conflicts-with-decision` and a cited item with a maintainer comment"
-        if failed:
+        if failed is not None:
             category, reason = ("salvage" if reason == "slop" else "decide"), None
             problems.append(f"close → {category}: {failed}")
         elif reason == "abandoned" and signals & ADOPT_SIGNALS:
@@ -2111,7 +2119,7 @@ def normalize(verdict: dict[str, object], dossier: Dossier) -> tuple[Verdict, li
     parts = []
     for key, label, limit in NOTE_PARTS:
         text = re.sub(r"[\x00-\x1f\x7f]+", " ", str(verdict.get(key) or "")).strip()
-        if key == "why" and reason:
+        if key == "why" and reason is not None:
             text = f"{reason}: {text}"
         if text:
             parts.append(f"{label}: {text if len(text) <= limit else text[: limit - 1] + '…'}")
@@ -2318,7 +2326,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
                 added = {}
                 failures += [f"{pr}: add failed: {exc}" for pr, _ in chunk]
             for k, (pr, _) in enumerate(chunk):
-                if result := added.get(f"a{k}"):
+                if (result := added.get(f"a{k}")) is not None:
                     item_ids[pr] = result["item"]["id"]
 
         # Writes decide ownership from live values, so an item that can't be read is never written.
