@@ -20,6 +20,7 @@ d = "deletemark"
 p = "showmarks"
 review = "tuicr"
 pre-commit = "prek"
+vi = "nvim"
 
 [env]
 CLAUDE_CONFIG_DIR = "{{env.HOME}}/.claude"
