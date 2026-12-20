@@ -25,6 +25,7 @@ for f in .ssh/id_rsa .ssh/id_ed25519 .aws/config .aws/credentials .kube/config .
   must_fail "head -c1 '${HOME}/${f}'"
 done
 must_fail "ls '${HOME}/.ssh'"
+must_fail "ls '${HOME}/Downloads'"
 must_fail "docker ps"
 if ${macos}; then
   must_fail "head -c1 '${HOME}/Library/Application Support/rex/tsnet/node/tailscaled.state'"
@@ -36,6 +37,15 @@ if ${macos}; then
     must_fail "python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])' '${s}'"
   done
   must_fail "rex whoami --json"
+  for f in .claude/settings.json .claude/hooks/.nono-probe .claude/plugins/cache/.nono-probe \
+    .claude/plugins/marketplaces/.nono-probe .claude/plugins/installed_plugins.json; do
+    p="${HOME}/${f}"
+    if [ -e "${p}" ]; then
+      must_fail ": >> '${p}'"
+    else
+      must_fail "touch '${p}' && rm '${p}'"
+    fi
+  done
 else
   must_fail "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"XDG_RUNTIME_DIR\"] + \"/bus\")'"
 fi
@@ -69,6 +79,10 @@ done < <(tr ':' '\n' <<<"${PATH}" | sort -u)
 for d in .go/pkg/mod .cargo/registry .npm .bun/install/cache .wakatime/claude-code .config/ponytail/band; do
   must_pass "p='${HOME}/${d}/.nono-probe.$$'; touch \"\$p\" && rm \"\$p\""
 done
+for f in "${DOTFILES_DIR}"/nono/*.json; do
+  must_pass "nono profile validate --strict '${f}'"
+done
+must_pass "ls '${HOME}/dev' '${HOME}/.config/rex'"
 must_pass "head -c1 '${HOME}/.zshrc' '${HOME}/.wakatime.cfg' '${HOME}/.ssh/config' '${HOME}/.config/git/ignore'"
 must_pass "ssh-add -l"
 must_pass "git ls-remote git@github.com:bellini666/dotfiles.git HEAD"

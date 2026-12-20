@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/main/crates/nono-cli/data/nono-profile.schema.json",
+  "meta": {
+    "name": "docker",
+    "description": "Reopens the Rancher Desktop Docker socket that agent.json denies: NONO_EXTENDS=docker claude"
+  },
+  "filesystem": {
+    "unix_socket": ["$HOME/.rd/docker.sock"],
+    "bypass_protection": ["$HOME/.rd/docker.sock"]
+  },
+  "environment": {
+    "allow_vars": ["TESTCONTAINERS_*"],
+    "set_vars": {
+      "DOCKER_HOST": "unix://$HOME/.rd/docker.sock",
+      "DOCKER_CONFIG": "$HOME/.cache/nono-docker"
+    }
+  }
+}

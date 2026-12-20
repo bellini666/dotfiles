@@ -137,10 +137,33 @@ if [ -n "${vars}" ]; then
   environment=",\"environment\":{\"allow_vars\":[${vars}]}"
 fi
 
-# Claude Code's find wrapper passes -samefile on these two dirs, and bfs aborts when it can't stat them.
 seatbelt=""
 if [ "$(uname -s)" = Darwin ]; then
-  seatbelt=",\"unsafe_macos_seatbelt_rules\":[\"(allow file-read-metadata (literal \\\"${home}/Library/Containers\\\") (literal \\\"${home}/Library/Group Containers\\\"))\"]"
+  # Claude Code's find wrapper passes -samefile on these two dirs, and bfs aborts when it can't stat them.
+  rules="\"(allow file-read-metadata (literal \\\"${home}/Library/Containers\\\") (literal \\\"${home}/Library/Group Containers\\\"))\""
+
+  # Hooks and plugin code planted here would run in every later session and in agents started
+  # outside nono. Skillshare writes them from the host, so in-session settings changes (/model,
+  # enabling a plugin) and marketplace auto-updates fail. Left writable because the agents rewrite
+  # them at runtime: Claude's .claude.json (mcpServers) and Codex's config.toml. `nono why` doesn't
+  # see these rules and reports the paths as allowed. Landlock can't carve a read-only hole out of
+  # a writable tree, so Linux has no equivalent.
+  case "${name}" in
+  claude)
+    config="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
+    protected="(literal \\\"CFG/settings.json\\\") (literal \\\"CFG/settings.local.json\\\") (subpath \\\"CFG/hooks\\\") (subpath \\\"CFG/skills\\\") (subpath \\\"CFG/agents\\\") (subpath \\\"CFG/commands\\\") (subpath \\\"CFG/plugins/cache\\\") (subpath \\\"CFG/plugins/marketplaces\\\") (literal \\\"CFG/plugins\\\") (literal \\\"CFG/plugins/installed_plugins.json\\\")"
+    ;;
+  codex)
+    config="${CODEX_HOME:-${HOME}/.codex}"
+    protected="(literal \\\"CFG/hooks.json\\\") (subpath \\\"CFG/plugins\\\")"
+    ;;
+  esac
+  if [ -d "${config}" ]; then
+    config=$(cd "${config}" && pwd -P)
+    rules+=",\"(deny file-write* ${protected//CFG/${config}})\""
+  fi
+
+  seatbelt=",\"unsafe_macos_seatbelt_rules\":[${rules}]"
 fi
 printf '{"meta":{"name":"agent-session"},"extends":[%s]%s%s}\n' "${extends}" "${environment}" "${seatbelt}" \
   >"${profile_dir}/session.json"
@@ -181,8 +204,11 @@ else
 fi
 
 # nono wrap can't run the pack's before-hook (nolabs-ai/nono#2411), so this creates the TMPDIR
-# its ensure-dirs.sh would.
+# its ensure-dirs.sh would, and mutes the hook's failed-run warning. RUST_LOG is set only for nono:
+# it isn't in allow_vars, so the agent never sees it.
+nono_env=()
 if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
+  nono_env=("RUST_LOG=warn,nono::execution_runtime=error")
   mkdir -p "${HOME}/.claude"
   for dir in "${HOME}/.claude/tmp" "${HOME}/.claude/tmp/claude-$(id -u)"; do
     mkdir -m 700 "${dir}" 2>/dev/null || true
@@ -194,4 +220,4 @@ if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
   done
 fi
 
-exec nono "${mode}" "${args[@]}" -- "${real}" "${agent_args[@]}" "$@"
+exec env "${nono_env[@]}" nono "${mode}" "${args[@]}" -- "${real}" "${agent_args[@]}" "$@"

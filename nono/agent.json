@@ -48,7 +48,8 @@
     ],
     "read": [
       "$HOME/.dotfiles",
-      "$HOME/Downloads",
+      "$HOME/dev",
+      "$HOME/.config/rex",
       "$HOME/.wakatime",
       "$HOME/.config/ponytail",
       "$HOME/.config/skillshare",
@@ -96,6 +97,17 @@
       { "path": "/var/run/agent_ovpnconnect.sock", "when": "macos" }
     ]
   },
+  "diagnostics": {
+    "redaction": {
+      "extra_env_vars": [
+        "*TOKEN*",
+        "*SECRET*",
+        "*PASSWORD*",
+        "*CREDENTIAL*",
+        "*_KEY"
+      ]
+    }
+  },
   "environment": {
     "allow_vars": [
       "PATH",
@@ -130,10 +142,18 @@
       "__MISE_*",
       "VIRTUAL_ENV",
       "PIP_REQUIRE_VIRTUALENV",
+      "UV_*",
+      "PYTHON*",
+      "PYTEST_*",
+      "SSL_CERT_*",
+      "REQUESTS_CA_BUNDLE",
+      "CURL_CA_BUNDLE",
+      "NODE_EXTRA_CA_CERTS",
       "GOPATH",
       "GOBIN",
       "GOROOT",
-      "CARGO_HOME",
+      "GOPRIVATE",
+      "CARGO_*",
       "RUSTUP_HOME",
       "RUSTUP_TOOLCHAIN",
       "DENO_INSTALL_ROOT",
@@ -149,6 +169,8 @@
       "HOMEBREW_*TOKEN*",
       "MISE_*TOKEN*",
       "__MISE_*TOKEN*",
+      "UV_*TOKEN*",
+      "CARGO_*TOKEN*",
       "*SECRET*",
       "*PASSWORD*"
     ],

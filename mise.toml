@@ -12,6 +12,7 @@
 "~/.config/git/ignore" = "git/gitignore"
 "~/.config/nono/profiles/agent.json" = "nono/agent.json"
 "~/.config/nono/profiles/rex.json" = "nono/rex.json"
+"~/.config/nono/profiles/docker.json" = "nono/docker.json"
 "~/.config/ponytail/config.json" = "ponytail/config.json"
 "~/.gitconfig" = "git/gitconfig"
 "~/.config/kitty" = "kitty"
