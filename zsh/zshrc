@@ -1,6 +1,8 @@
-# mise sets PATH and the rest of the env. Its own dir has to be on PATH first: when it is
-# missing, `mise activate` prepends it, ahead of the nono wrappers for claude in bin/.
-path=("$HOME/.local/bin" $path)
+# Set here, not only in mise's env, so the nono wrappers in bin/ still shadow the real claude
+# when `mise hook-env` fails. mise's own dir must be on PATH too, or `mise activate` prepends it
+# ahead of bin/.
+typeset -U path
+path=("$HOME/.dotfiles/bin" "$HOME/.local/bin" $path)
 
 if [ -d /opt/homebrew/share/zsh/site-functions ]; then
   fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
