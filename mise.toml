@@ -27,20 +27,91 @@
 [bootstrap.packages]
 antidote = { names = { apt = "zsh-antidote" } }
 btop = "latest"
+cmake = "latest"
 cpanminus = "latest"
 curl = "latest"
+ffmpegthumbnailer = "latest"
+gdal = { names = { apt = "gdal-bin" } }
+gdb = "latest"
 gh = "latest"
+ghostscript = "latest"
 git = "latest"
+graphicsmagick = "latest"
 htop = "latest"
+httpie = "latest"
+imagemagick = "latest"
+lftp = "latest"
+libfaketime = { names = { apt = "faketime" } }
 libffi = { names = { apt = "libffi-dev" } }
+libmagic = { names = { apt = "libmagic-dev" } }
+libpq = { names = { apt = "libpq-dev" } }
 libtool = { names = { apt = "libtool-bin" } }
+libuv = { names = { apt = "libuv1-dev" } }
+luarocks = "latest"
+make = "latest"
 ninja = { names = { apt = "ninja-build" } }
+nmap = "latest"
 "openssl@3" = { names = { apt = "libssl-dev" } }
+pango = { names = { apt = "libpango1.0-dev" } }
 pgcli = "latest"
+poppler = { names = { apt = "poppler-utils" } }
+redis = { names = { apt = "redis-server" } }
+sox = "latest"
+sqlite = { names = { apt = "sqlite3" } }
+ttyd = "latest"
+unar = "latest"
+unbound = "latest"
 universal-ctags = "latest"
+weasyprint = "latest"
+wget = "latest"
 xz = { names = { apt = "xz-utils" } }
 zlib = { names = { apt = "zlib1g-dev" } }
 zsh = "latest"
+"apt:build-essential" = { os = "linux" }
+"apt:fonts-open-sans" = { os = "linux" }
+"apt:fonts-wine" = { os = "linux" }
+"apt:kubetail" = { os = "linux" }
+"apt:libsox-fmt-mp3" = { os = "linux" }
+"apt:libxml2-dev" = { os = "linux" }
+"apt:libxmlsec1-dev" = { os = "linux" }
+"apt:locales" = { os = "linux" }
+"apt:ncdu" = { os = "linux" }
+"apt:python3-dev" = { os = "linux" }
+"apt:python3-pip" = { os = "linux" }
+"apt:python3-pynvim" = { os = "linux" }
+"apt:wamerican" = { os = "linux" }
+"apt:wbrazilian" = { os = "linux" }
+"brew-cask:1password-cli" = { os = "macos" }
+"brew-cask:font-codicon" = { os = "macos" }
+"brew-cask:font-fira-code-nerd-font" = { os = "macos" }
+"brew-cask:font-hack-nerd-font" = { os = "macos" }
+"brew-cask:font-inconsolata-nerd-font" = { os = "macos" }
+"brew-cask:font-jetbrains-mono-nerd-font" = { os = "macos" }
+"brew-cask:font-symbols-only-nerd-font" = { os = "macos" }
+"brew-cask:karabiner-elements" = { os = "macos" }
+"brew-cask:meetingbar" = { os = "macos" }
+"brew:docker" = { os = "macos" }
+"brew:docker-buildx" = { os = "macos" }
+"brew:docker-credential-helper" = { os = "macos" }
+"brew:docker-credential-helper-ecr" = { os = "macos" }
+"brew:gcc" = { os = "macos" }
+"brew:gnu-sed" = { os = "macos" }
+"brew:googleworkspace-cli" = { os = "macos" }
+"brew:gradle" = { os = "macos" }
+"brew:inetutils" = { os = "macos" }
+"brew:kotlin" = { os = "macos" }
+"brew:libmicrohttpd" = { os = "macos" }
+"brew:libwebsockets" = { os = "macos" }
+"brew:md5sha1sum" = { os = "macos" }
+"brew:mole" = { os = "macos" }
+"brew:openjdk@17" = { os = "macos" }
+"brew:postgresql@17" = { os = "macos" }
+"brew:pup" = { os = "macos" }
+"brew:snitch" = { os = "macos" }
+"brew:tectonic" = { os = "macos" }
+"brew:watch" = { os = "macos" }
+"brew:watchman" = { os = "macos" }
+"brew:xmlsectool" = { os = "macos" }
 
 [bootstrap.hooks.final]
 run = """

@@ -1,5 +1,9 @@
-if [ -f "$HOME/.dotfiles/core.sh" ]; then
-  source "$HOME/.dotfiles/core.sh"
+# mise sets PATH and the rest of the env. Its own dir has to be on PATH first: when it is
+# missing, `mise activate` prepends it, ahead of the nono wrappers for claude in bin/.
+path=("$HOME/.local/bin" $path)
+
+if [ -d /opt/homebrew/share/zsh/site-functions ]; then
+  fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
 fi
 
 # History

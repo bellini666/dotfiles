@@ -23,9 +23,24 @@ pre-commit = "prek"
 vi = "nvim"
 
 [env]
+LANG = "en_US.UTF-8"
+DOTFILES_DIR = "{{env.HOME}}/.dotfiles"
+XDG_CONFIG_HOME = "{{ get_env(name='XDG_CONFIG_HOME', default=env.HOME ~ '/.config') }}"
+XDG_DATA_HOME = "{{ get_env(name='XDG_DATA_HOME', default=env.HOME ~ '/.local/share') }}"
+XDG_STATE_HOME = "{{ get_env(name='XDG_STATE_HOME', default=env.HOME ~ '/.local/state') }}"
+XDG_CACHE_HOME = "{{ get_env(name='XDG_CACHE_HOME', default=env.HOME ~ '/.cache') }}"
+EDITOR = "nvim"
+GIT_SSH = "ssh"
+LESS = "-RX"
+GOPATH = "{{env.HOME}}/.go"
+PERL_LOCAL_LIB_ROOT = "{{env.HOME}}/.local/perl"
+PIP_REQUIRE_VIRTUALENV = "true"
+RIPGREP_CONFIG_PATH = "{{env.DOTFILES_DIR}}/rg/ripgreprc"
 CLAUDE_CONFIG_DIR = "{{env.HOME}}/.claude"
 CLAUDE_CODE_NO_FLICKER = "1"
 CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"
+# Ahead of tool paths, so the nono wrappers in bin/ shadow the real claude and codex.
+_.path = ["{{env.DOTFILES_DIR}}/bin", "~/.rd/bin", "~/bin", "~/.bin"]
 
 [tools]
 # tools

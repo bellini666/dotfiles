@@ -1,3 +1,8 @@
 [env]
-# libpq is keg-only: brew never symlinks psql into /opt/homebrew/bin.
-_.path = ["/opt/homebrew/opt/libpq/bin"]
+INFOPATH = "/opt/homebrew/share/info:{{ get_env(name='INFOPATH', default='') }}"
+_.path = [
+  # libpq is keg-only: brew never symlinks psql into /opt/homebrew/bin.
+  "/opt/homebrew/opt/libpq/bin",
+  { path = "/opt/homebrew/bin", position = "append" },
+  { path = "/opt/homebrew/sbin", position = "append" },
+]

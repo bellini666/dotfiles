@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -u
+
+# mise reads .miserc.toml before it applies -C, so this has to cd.
+cd "${HOME}/.dotfiles" || exit 1
+git pull origin master || true
+mise self-update -y || true
+exec mise bootstrap --yes --force-dotfiles --update --upgrade "$@"
