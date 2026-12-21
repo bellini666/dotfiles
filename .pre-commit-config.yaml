@@ -38,7 +38,6 @@ repos:
           - python
           - pyi
         entry: ruff format
-      # Checks the whole project: a change in one file can break types in another.
       - id: ty
         name: ty
         language: system
