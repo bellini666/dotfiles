@@ -251,4 +251,10 @@ if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
   done
 fi
 
+# nono drops grants for paths missing at startup, before the pack's hook creates this one, and
+# XDG_RUNTIME_DIR is emptied at boot. The hook still validates the directory's owner and mode.
+if [ "${mode}" = run ] && [ "${name}" = claude ] && [ -d "${XDG_RUNTIME_DIR:-}" ]; then
+  mkdir -m 700 "${XDG_RUNTIME_DIR}/cc-socks" 2>/dev/null || true
+fi
+
 exec env "${nono_env[@]}" nono "${mode}" "${args[@]}" -- "${real}" "${agent_args[@]}" "$@"
