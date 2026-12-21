@@ -14,6 +14,10 @@ Detect the forge from `git remote get-url origin`: GitHub uses `gh` and says "PR
   - Be _very concise_. Run the `humanizer` skill over the title and description.
   - A small high-level summary, followed by bullet points and numbered lists, not more paragraphs.
   - High level: say what the PR does in plain, informal words, as you'd tell a teammate. Skip class names, function names and mechanics unless the reader needs them to understand the change.
+  - For a non-trivial change, add a diagram after the bullets, or in the template's matching section, drawn with the `diagrams` skill. Non-trivial means the PR adds or changes how components connect, a request, job or data flow, or a set of states. Skip it for a change inside one component that the bullets already explain, and for renames, bumps, config and docs.
+    - Show what the PR adds or changes, plus only the existing parts it touches. Tag parts `(new)`, `(changed)` or `(removed)`; untagged parts already exist.
+    - Every box and arrow comes from the diff or the code it touches. Keep the bullets' level: components and flows, not functions.
+    - Paste the checked diagram unchanged in a bare fenced code block. `humanizer` does not touch it.
   - Stick to the PR's own changes. No mention of other PRs in a stack ("merge after #N", "requires !N"), and no "Before merging" section once all its items are done.
   - Without a repo template: no "test plan" or "files changed" sections.
 - When a PR must merge after another:

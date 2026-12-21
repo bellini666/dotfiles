@@ -36,6 +36,8 @@ def repo_with(files: dict[str, str]) -> str:
 
 draft = Path(tempfile.mkdtemp(prefix="lint-prose-")) / "draft.md"
 draft.write_text("Leverage the API.", encoding="utf-8")
+ready = draft.with_name("ready.md")
+ready.write_text(f"Handle empty input.\n\n{FOOTER}", encoding="utf-8")
 
 gh_template_repo = repo_with({".github/pull_request_template.md": "## Summary\n\n## Test plan\n"})
 dir_template_repo = repo_with({".github/PULL_REQUEST_TEMPLATE/feature.md": "### Test plan\n"})
@@ -59,6 +61,10 @@ COMMANDS = [
     (f'glab api "projects/:fullpath/merge_requests" -f "description=Handle empty input.\n\n{FOOTER}"', False),
     (f'D={draft}; glab api --method POST "projects/:fullpath/merge_requests" -f "description=$(cat "$D")"', True),
     (f'glab api --method POST "projects/:fullpath/merge_requests" -F description=@{draft}', True),
+    (f'glab mr create --title "Fix" --description "$(cat {ready})" --yes', False),
+    (f'gh pr create --title "Fix" --body="$(cat {ready})"', False),
+    (f'glab mr update 1 --description "$(cat {draft})"', True),
+    (f'gh pr edit 1 --body "$(cat {draft})"', True),
     (
         (
             "gh pr create --title 'ci: run all tests on merge'"

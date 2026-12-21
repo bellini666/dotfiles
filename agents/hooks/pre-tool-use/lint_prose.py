@@ -62,7 +62,7 @@ FILE_FLAG = re.compile(r"(?:^|\s)(?:-F|--body-file|--description-file|--file)(?:
 API_FIELD = re.compile(
     r"(?:-f|--field|--raw-field)[\s=]+(?:\"(?:title|description)=((?!\$\()(?:[^\"\\]|\\.)*)\"|'(?:title|description)=([^']*)')"
 )
-API_FIELD_FILE = re.compile(r"(?:title|description)=(?:\$\(cat\s+[\"']?|@)([^\"')\s]+)")
+BODY_FROM_FILE = re.compile(r"(?:title|description|body)(?:=@|(?:=|\s+)[\"']?\$\(cat\s+[\"']?)([^\"')\s]+)")
 VARIABLE = re.compile(r"^\$\{?(\w+)\}?$")
 PRINTF_TO_FILE = re.compile(r"printf\s+'%s'\s+\"((?:[^\"\\]|\\.)*)\"\s*>")
 PATCH_HEADER = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$")
@@ -90,7 +90,7 @@ def message_text(cmd: str, cwd: str) -> str:
     parts += [m[1] if m[1] is not None else m[2] for m in MESSAGE_FLAG.finditer(cmd)]
     parts += [read(resolve(cwd, QUOTE_EDGES.sub("", m[1]))) for m in FILE_FLAG.finditer(cmd)]
     parts += [m[1] if m[1] is not None else m[2] for m in API_FIELD.finditer(cmd)]
-    for m in API_FIELD_FILE.finditer(cmd):
+    for m in BODY_FROM_FILE.finditer(cmd):
         variable = VARIABLE.match(m[1])
         if variable is None:
             parts.append(read(resolve(cwd, m[1])))
