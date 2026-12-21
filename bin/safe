@@ -46,12 +46,14 @@ if [ -z "${real}" ]; then
 fi
 
 # Host-side admin commands: updates write the install dir, logins open a browser, and skillshare
-# drives plugin and mcp through the native CLIs. `claude mcp serve` exposes Claude's tools, so it
+# drives plugin and mcp through the native CLIs, after a --version check it runs from $HOME, which
+# the sandbox refuses. `claude mcp serve` exposes Claude's tools, so it
 # stays sandboxed.
 case "${name}:${1:-}:${2:-}" in
 claude:mcp:serve) ;;
 claude:update:* | claude:install:* | claude:plugin:* | claude:mcp:* | claude:doctor:* | \
-  codex:login:* | codex:logout:* | codex:mcp:* | codex:plugin:*)
+  codex:login:* | codex:logout:* | codex:mcp:* | codex:plugin:* | \
+  claude:--version: | codex:--version:)
   exec "${real}" "$@"
   ;;
 esac
