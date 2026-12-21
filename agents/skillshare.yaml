@@ -1,8 +1,10 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/runkids/skillshare/main/schemas/config.schema.json
 
-source: ~/.dotfiles/agents/skills
-agents_source: ~/.dotfiles/agents/agents
-extras_source: ~/.dotfiles/agents/extras
+sources:
+  skills: ~/.dotfiles/agents/skills
+  agents: ~/.dotfiles/agents/agents
+  extras: ~/.dotfiles/agents/extras
+preserve_tilde_on_save: true
 mode: merge
 targets:
   claude:
@@ -17,6 +19,9 @@ targets:
   codex:
     skills:
       path: ~/.agents/skills
+      exclude:
+        - pr-triage
+        - fleet-rollout
 extras:
   - name: instructions
     file: AGENTS.md
