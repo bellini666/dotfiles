@@ -20,7 +20,6 @@ targets:
     skills:
       path: ~/.agents/skills
       exclude:
-        - pr-triage
         - fleet-rollout
 extras:
   - name: instructions
