@@ -4,9 +4,6 @@
 .git
 .jj
 .mise.local.toml
-.ropeproject
 .venv
 CLAUDE.local.md
-pyrefly.toml
-pyrightconfig.json
-ty.toml
+AGENTS.local.md
