@@ -11,5 +11,15 @@
   "skipDangerousModePermissionPrompt": true,
   "agentPushNotifEnabled": true,
   "idleCompaction": false,
-  "autoCompactEnabled": false
+  "autoCompactEnabled": false,
+  "skillOverrides": {
+    "anthropic-skills:android-widget-builder": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:iphone-widget-builder": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:xlsx": "off"
+  }
 }
