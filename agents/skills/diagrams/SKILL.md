@@ -29,6 +29,8 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
 1. **Pick the structure.** Nodes, containers (what sits inside what), flows
    between them, decisions, and states worth showing with fills. If the
    request is vague, pick a structure and state the assumption in one line.
+   A diagram answers one question. Past about 8 boxes, drop detail or split
+   it into an overview and one diagram per part.
 
 2. **Plan the grid.** Decide each box's columns before drawing:
    - Labels get two spaces of padding on each side, or one when that keeps
@@ -37,7 +39,7 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
      junction (`┬`, `╤`) has equal runs on both sides.
    - At least one blank row or column between a box and its container
      border, and between neighbouring boxes.
-   - Under 100 columns.
+   - At most 100 columns.
 
 3. **Draw into `diagram.txt` in the session scratchpad directory** (the
    absolute path from the system prompt; `mktemp -d` when the session has
@@ -51,12 +53,17 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
    python3 -I <this skill's base directory>/scripts/check_diagram.py <scratchpad>/diagram.txt
    ```
 
-   It reports `DANGLING` (a line opening onto nothing, usually a border
-   shifted by one), `ERROR` (a line meeting a char that doesn't connect,
-   usually `═│═` where `═╪═` belongs, or a code fence never closed) and
-   `WIDTH` (tabs, emoji, CJK). Fix and rerun until it prints `OK`. The
-   only acceptable leftover is a `DANGLING` leader line that deliberately
-   runs into a text label.
+   It reports `DANGLING` (a line or arrowhead opening onto nothing, usually
+   a border shifted by one or an arrow that stops short of its box), `ERROR`
+   (a line meeting a char that doesn't connect, usually `═│═` where `═╪═`
+   belongs, a code fence never closed, or no diagram found), `SHADOW` (a
+   misplaced or missing `░`) and `WIDTH` (tabs, emoji, CJK, over 100
+   columns). Fix and rerun until it prints `OK`. The only acceptable
+   leftover is a `DANGLING` vertical leader line that deliberately runs into
+   a text label.
+
+   `OK` covers alignment only. Then reread the diagram: every arrow joins the
+   right boxes in the right direction, and every branch has a label.
 
 5. **Deliver** in a bare fenced code block in the reply. Put it in a file
    (README, docstring, Markdown doc) only when the user named that file.
@@ -80,9 +87,11 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
 - **Arrows**: lines end in `▶ ◀ ▲ ▼`; hollow `▷ ▽` for async or optional.
   Label flows on the line (`───API─▶`) or beside a vertical one
   (`│ group commit (<= 1/s)`).
-- **Junctions**: vertical lines leaving or entering a horizontal border,
-  and lines crossing a border, use junctions (`┬ ┴ ┼`, `╤ ╧ ╪` on double
-  borders). Horizontal arrows start and end at a plain vertical border.
+- **Junctions**: a vertical line leaving a box downward starts at `┬`
+  (`╤` on a double border). A vertical arrow ends with its arrowhead
+  against a plain border; `┴` or `╧` is for a line that joins from above
+  without an arrowhead. Lines crossing a border use `┼` or `╪`. Horizontal
+  arrows start and end at a plain vertical border.
 - **Fills encode state**, darkest for the most finished: `█ ▓ ▞ ░`, plus
   markers `■ ◈` for items in a queue or cache. The legend underneath
   defines what each fill means in that diagram.
@@ -93,7 +102,7 @@ The workflow is plan, draw into a file, run the checker, fix, deliver.
 `references/patterns.md` has the character table, junction cheat sheet,
 and checked templates: shadowed container, pipeline, flowchart with
 decisions and loops, storage row with legend, phase timeline, fan-out,
-ASCII fallback. Start from a template when one fits.
+sequence, state machine, ASCII fallback. Start from a template when one fits.
 
 ## Pitfalls
 

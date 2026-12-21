@@ -16,7 +16,9 @@ copied from https://turbopuffer.com/docs/architecture.
 6. Storage row with fill states and a legend
 7. Timeline / phases with dashed separators
 8. Fan-out
-9. ASCII-only fallback
+9. Sequence
+10. State machine
+11. ASCII-only fallback
 
 ## 1. Character set
 
@@ -35,15 +37,16 @@ Half blocks for bar segments: `▐█` repeated (`▐█▐█▐█`).
 
 ## 2. Junctions where a line meets a border
 
-A vertical line leaving or entering a horizontal border, or any line
-crossing a border, uses a junction; a plain border char there leaves the
-line visibly cut. Horizontal arrows start and end at a plain vertical
+A vertical line touching a horizontal border, or any line crossing a
+border, uses a junction; a plain border char there leaves the line visibly
+cut. An arrowhead is the exception: it stops against a plain border. Horizontal arrows start and end at a plain vertical
 border (`║───▶`, `│────▶│`), as in turbopuffer's diagrams.
 
 | Situation                          | Use                                          |
 | ---------------------------------- | -------------------------------------------- |
 | line leaves a light box downward   | `──┬──`                                      |
-| line enters a light box from above | `──┴──`                                      |
+| arrow enters a box from above      | `▼` over a plain `─────` or `═════`          |
+| line without arrowhead joins above | `──┴──`                                      |
 | line leaves a double box downward  | `══╤══` (double horizontal, single vertical) |
 | line crosses a double border       | `══╪══`                                      |
 | line leaves a heavy box downward   | `━━┳━━` (heavy line) or `━━┯━━` (light line) |
@@ -133,7 +136,44 @@ s3://bucket/{namespace}/wal
                     └────────────┘
 ```
 
-## 9. ASCII-only fallback
+## 9. Sequence
+
+```
+┌──────────┐       ┌──────────┐       ┌──────────┐
+│  client  │       │   api    │       │  store   │
+└────┬─────┘       └────┬─────┘       └────┬─────┘
+     │                  │                  │
+     ├──POST /orders───▶│                  │
+     │                  ├──insert order───▶│
+     │                  │◀─────order id────┤
+     │◀──────201────────┤                  │
+     │                  │                  │
+     ├──GET /events─────┼─────────────────▶│
+     ╵                  ╵                  ╵
+```
+
+Time runs down, one message per row. A message starts at a junction on the
+sender's lifeline (`├` going right, `┤` going left) and its arrowhead touches
+the receiver's plain `│`. It crosses a lifeline in between with `┼`.
+Lifelines end in `╵`. Set the gap between lifelines from the longest label.
+
+## 10. State machine
+
+```
+┌───────────┐  start   ┌───────────┐    ok    ┌───────────┐
+│  pending  │─────────▶│  running  │─────────▶│   done    │
+└───────────┘          └─────┬─────┘          └───────────┘
+      ▲                      │ error
+      │ retry                ▼
+      │                ┌───────────┐  gave up ┌───────────┐
+      └────────────────┤  failed   │─────────▶│   dead    │
+                       └───────────┘          └───────────┘
+```
+
+Boxes are states, named with the code's own values. Every arrow carries the
+event that causes it.
+
+## 11. ASCII-only fallback
 
 For destinations that mangle Unicode box drawing (Bitbucket, some email
 clients and older wikis, East Asian terminal settings):
@@ -149,4 +189,5 @@ clients and older wikis, East Asian terminal settings):
                  +----------+
 ```
 
-The checker doesn't validate ASCII diagrams; count columns by hand.
+The checker can't validate ASCII diagrams and reports an `ERROR` for them;
+count columns by hand.
