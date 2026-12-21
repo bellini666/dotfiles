@@ -1,10 +1,10 @@
 ---
-name: commit-and-create-pr
+name: pr
 description: Use when the user asks to "commit and open a PR", "commit and create an MR", "ship this as a PR", or to commit, push and open a pull or merge request for the current work. Branches from an optional ticket ID, commits, pushes, opens the GitHub PR or GitLab MR from the repo's template, then watches CI until green.
 argument-hint: "[TICKET-123] [repo-path...]"
 ---
 
-# Commit and Create PR
+# PR
 
 Detect the forge from `git remote get-url origin`: GitHub uses `gh` and says "PR", GitLab uses `glab` and says "MR". Below, "PR" means either.
 

@@ -29,7 +29,7 @@ These instructions take precedence over the agent's default behaviors and over a
 
 ## Approval
 
-- Before editing, propose the smallest complete change and wait when it touches 3+ files or stateful logic, since a change that size usually needs my input on the approach. Otherwise act. A plan or spec I gave counts as approval, and so does invoking a skill whose steps include fixing (selfreview, commit-and-create-pr's CI fixes) for the fixes it describes.
+- Before editing, propose the smallest complete change and wait when it touches 3+ files or stateful logic, since a change that size usually needs my input on the approach. Otherwise act. A plan or spec I gave counts as approval, and so does invoking a skill whose steps include fixing (selfreview, the `pr` skill's CI fixes) for the fixes it describes.
 - One change per request: "while I'm here" edits become proposals.
 - For stateful logic, the proposal lists invariants and failure scenarios: transitions, re-initialization, retries, concurrency, overwriting existing data.
 - Before any fix, state the root cause in one sentence with a code reference. Reject your own first patch if it masks symptoms (try/except, narrow checks, refactors that hide the bug).
