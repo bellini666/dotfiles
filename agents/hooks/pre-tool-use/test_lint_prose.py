@@ -156,6 +156,7 @@ PATCHES = [
             ("README.md", "Run the tests.", False),
             ("/project/AGENTS.md", "Leverage the robust API.", False),
             ("/project/skills/humanizer/SKILL.md", "Leverage the robust API.", False),
+            ("/project/hooks/lib/test_prose_lint.py", "# Previously this crashed.", False),
         ]
     ),
     (

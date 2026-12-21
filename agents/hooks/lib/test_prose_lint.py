@@ -3,9 +3,8 @@
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # a __pycache__ inside the skill gets synced to agents and fails skillshare audit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from prose_lint import lint  # noqa: E402
+from prose_lint import lint
 
 
 def ids(text: str, mode: str) -> list[str]:

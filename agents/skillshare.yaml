@@ -20,7 +20,9 @@ targets:
     skills:
       path: ~/.agents/skills
       exclude:
+        - diagnosing-bugs
         - fleet-rollout
+        - grilling
 extras:
   - name: instructions
     file: AGENTS.md
@@ -31,8 +33,17 @@ extras:
       - path: ~/dev/sc/.claude
         mode: import
         as: CLAUDE.md
+  - name: output-styles
+    targets:
+      - path: ~/.claude/output-styles
+      - path: ~/dev/sc/.claude/output-styles
 mcp:
   servers:
+    context7:
+      url: https://mcp.context7.com/mcp
+      targets:
+        - claude
+        - claude-sc
     beeper:
       url: http://127.0.0.1:23373/v0/mcp
       targets:
@@ -51,16 +62,6 @@ plugins:
         claude-sc:
           source: https://github.com/wakatime/claude-code-wakatime.git
           plugin: claude-code-wakatime
-    claude-md-management:
-      source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
-      plugin: claude-md-management
-      bindings:
-        claude:
-          source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
-          plugin: claude-md-management
-        claude-sc:
-          source: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
-          plugin: claude-md-management
     cometix:
       source: https://github.com/Haleclipse/CCometixLine/tree/master/mod/cometix
       plugin: cometix
@@ -71,19 +72,6 @@ plugins:
         claude-sc:
           source: https://github.com/Haleclipse/CCometixLine/tree/master/mod/cometix
           plugin: cometix
-    i-have-adhd:
-      source: https://github.com/ayghri/i-have-adhd.git
-      plugin: i-have-adhd
-      bindings:
-        claude:
-          source: https://github.com/ayghri/i-have-adhd.git
-          plugin: i-have-adhd
-        claude-sc:
-          source: https://github.com/ayghri/i-have-adhd.git
-          plugin: i-have-adhd
-        codex:
-          source: https://github.com/ayghri/i-have-adhd.git
-          plugin: i-have-adhd
     incident-io:
       source: https://github.com/incident-io/skills/tree/main/plugins/incident-io
       plugin: incident-io
@@ -115,13 +103,6 @@ plugins:
         claude-sc:
           source: https://github.com/DietrichGebert/ponytail.git
           plugin: ponytail
-    pup:
-      source: https://github.com/datadog-labs/pup.git
-      plugin: pup
-      bindings:
-        claude-sc:
-          source: https://github.com/datadog-labs/pup.git
-          plugin: pup
 hooks:
   entries:
     guards:
@@ -154,16 +135,5 @@ hooks:
                   - type: command
                     command: '[ -n "$CLAUDE_ENV_FILE" ] && echo ''eval "$(mise hook-env -q -s zsh)"'' >> "$CLAUDE_ENV_FILE"; true'
         claude-sc: *mise-env
-    rtk:
-      enabled: true
-      bindings:
-        claude: &rtk
-          events:
-            PreToolUse:
-              - matcher: Bash
-                hooks:
-                  - type: command
-                    command: rtk hook claude
-        claude-sc: *rtk
 updates:
   auto_check: false

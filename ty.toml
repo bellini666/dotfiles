@@ -1,6 +1,6 @@
 [environment]
 python-version = "3.13"
-extra-paths = ["agents/hooks/lib", "agents/skills/humanizer/scripts"]
+extra-paths = ["agents/hooks/lib"]
 
 [rules]
 all = "error"

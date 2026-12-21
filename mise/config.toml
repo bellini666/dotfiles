@@ -40,6 +40,8 @@ RIPGREP_CONFIG_PATH = "{{env.DOTFILES_DIR}}/rg/ripgreprc"
 CLAUDE_CONFIG_DIR = "{{env.HOME}}/.claude"
 CLAUDE_CODE_NO_FLICKER = "1"
 CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"
+# claude.ai connectors load only where a project sets this to "true" (~/dev/ha, ~/dev/sc).
+ENABLE_CLAUDEAI_MCP_SERVERS = "false"
 # Ahead of tool paths, so the nono wrappers in bin/ shadow the real claude and codex.
 _.path = ["{{env.DOTFILES_DIR}}/bin", "~/.rd/bin", "~/bin", "~/.bin"]
 
@@ -89,7 +91,6 @@ pnpm = 'latest'
 poetry = 'latest'
 prek = 'latest'
 ripgrep = 'latest'
-rtk = 'latest'
 ruff = 'latest'
 rust-analyzer = 'latest'
 sd = 'latest'

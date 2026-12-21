@@ -1,6 +1,6 @@
 """Deny edits whose comments, and git/gh/glab messages whose bodies, contain AI-writing tells.
 
-PreToolUse hook for Edit, Write, MultiEdit, Bash and apply_patch. Rules live in skills/humanizer/scripts/prose_lint.py.
+PreToolUse hook for Edit, Write, MultiEdit, Bash and apply_patch. Rules live in lib/prose_lint.py.
 Set PROSE_LINT=off to skip for a session.
 """
 
@@ -12,7 +12,6 @@ from dataclasses import asdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "humanizer" / "scripts"))
 from hooks import HookInput, log, run
 from prose_lint import Finding, format_findings, lint
 from shell import commands, git
@@ -21,7 +20,7 @@ PROSE_FILES = re.compile(r"\.(md|mdx|rst|txt|adoc)$", re.IGNORECASE)
 # These files list the banned words on purpose.
 # Plans, scratchpads and memory are working notes, never posted.
 SKIP_PATHS = re.compile(
-    r"/(AGENTS|CLAUDE)\.md$|/humanizer/|lint_prose\.py$|/\.claude/(?:plans|memory)/|/claude-\d+/.*/scratchpad/"
+    r"/(AGENTS|CLAUDE)\.md$|/humanizer/|(?:lint_prose|prose_lint)\.py$|/\.claude/(?:plans|memory)/|/claude-\d+/.*/scratchpad/"
     r"|/\.claude/projects/[^/]+/memory/"
 )
 # core:create-mr posts through the API because core's safety hook denies `glab mr create`.
@@ -46,6 +45,10 @@ OPT_OUT = re.compile(r"(?:^|[;&|\n]\s*)PROSE_LINT=off\s+(?:git\s+commit|gh\s|gla
 FOOTER = re.compile(
     r"Co-Authored-By: 🤖 [^\n]+ \[(?:Claude Code|Codex)\]\(https://(?:claude\.com/claude-code|openai\.com/codex/?)\),"
     r" reviewed by the author"
+)
+FOOTER_TEMPLATE = (
+    "Co-Authored-By: 🤖 <model name> [Claude Code](https://claude.com/claude-code), reviewed by the author"
+    " (in Codex: [Codex](https://openai.com/codex/))"
 )
 LINE_CONTINUATION = re.compile(r"\\\r?\n\s*")
 HOME_PREFIX = re.compile(r"^~(?=/|$)")
@@ -173,7 +176,7 @@ def check_bash(command: str, cwd: str) -> list[Finding]:
         findings += lint(pr_text, "prose")
     api_create = bool(api and MR_API_CREATE.search(api) and not MR_API_PUT.search(api))
     if (pr_create or api_create) and pr_text and not FOOTER.search(pr_text):
-        findings.append(Finding(0, "pr-footer", "body must end with the model and client attribution from AGENTS.md"))
+        findings.append(Finding(0, "pr-footer", f"body must end with a blank line, then: {FOOTER_TEMPLATE}"))
     evidence = test_evidence(pr_text, directory) if posted else None
     if evidence is not None:
         findings.append(Finding(0, "test-evidence", evidence))

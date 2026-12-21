@@ -1,4 +1,4 @@
-"""Prose lint shared by the humanizer skill and the lint_prose PreToolUse hook.
+"""Prose lint shared by the lint_prose PreToolUse hook and the selfreview skill.
 
 Usage: python3 -I prose_lint.py [--mode comment|prose|commit|doc] [file]   (reads stdin without a file)
 

@@ -1,4 +1,100 @@
 {
   "version": 1,
-  "entries": {}
+  "entries": {
+    "diagnosing-bugs": {
+      "source": "github.com/mattpocock/skills/skills/engineering/diagnosing-bugs",
+      "type": "github-subdir",
+      "installed_at": "2026-12-21T13:25:43.301533+01:00",
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "subdir": "skills/engineering/diagnosing-bugs",
+      "version": "6634aff",
+      "tree_hash": "5fdd6cc53385395441910b026c72d71768e993d4",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "file_hashes": {
+        "SKILL.md": "sha256:849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d",
+        "agents/openai.yaml": "sha256:3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "scripts/hitl-loop.template.sh": "sha256:35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503"
+      }
+    },
+    "grilling": {
+      "source": "github.com/mattpocock/skills/skills/productivity/grilling",
+      "type": "github-subdir",
+      "installed_at": "2026-12-21T13:25:44.814074+01:00",
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "subdir": "skills/productivity/grilling",
+      "version": "6634aff",
+      "tree_hash": "0c1baffd5df8c711b6cb2c68948d671fbfa745fb",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "file_hashes": {
+        "SKILL.md": "sha256:f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
+        "agents/openai.yaml": "sha256:1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
+      }
+    },
+    "humanizer": {
+      "source": "github.com/blader/humanizer/skills/humanizer",
+      "type": "github-subdir",
+      "installed_at": "2026-12-21T13:25:41.9881+01:00",
+      "repo_url": "https://github.com/blader/humanizer.git",
+      "subdir": "skills/humanizer",
+      "version": "772ddef",
+      "tree_hash": "8019cc2b931a53040910a4d8a725912091e6da0e",
+      "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+      "file_hashes": {
+        "SKILL.md": "sha256:c9eeeb780531b412312b4649be974920306daa8676568e1be7ba7fddf33cb5d5"
+      }
+    }
+  },
+  "source_baselines": [
+    {
+      "repo_url": "https://github.com/blader/humanizer.git",
+      "skills": [
+        ".",
+        "skills/humanizer"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "skills": [
+        "skills/engineering/ask-matt",
+        "skills/engineering/code-review",
+        "skills/engineering/codebase-design",
+        "skills/engineering/diagnosing-bugs",
+        "skills/engineering/domain-modeling",
+        "skills/engineering/grill-with-docs",
+        "skills/engineering/implement",
+        "skills/engineering/implement-spec",
+        "skills/engineering/improve-codebase-architecture",
+        "skills/engineering/pr",
+        "skills/engineering/prototype",
+        "skills/engineering/research",
+        "skills/engineering/retro",
+        "skills/engineering/setup-matt-pocock-skills",
+        "skills/engineering/tdd",
+        "skills/engineering/to-spec",
+        "skills/engineering/to-tickets",
+        "skills/engineering/triage",
+        "skills/engineering/wayfinder",
+        "skills/engineering/wizard",
+        "skills/in-progress/claude-handoff",
+        "skills/in-progress/ea",
+        "skills/in-progress/loop-me",
+        "skills/in-progress/perfect-docs",
+        "skills/in-progress/setup-ts-deep-modules",
+        "skills/in-progress/software-factory",
+        "skills/in-progress/writing-beats",
+        "skills/in-progress/writing-fragments",
+        "skills/in-progress/writing-shape",
+        "skills/misc/git-guardrails-claude-code",
+        "skills/misc/migrate-to-shoehorn",
+        "skills/misc/scaffold-exercises",
+        "skills/productivity/grill-me",
+        "skills/productivity/grilling",
+        "skills/productivity/handoff",
+        "skills/productivity/teach",
+        "skills/productivity/to-questionnaire",
+        "skills/productivity/wait-what",
+        "skills/productivity/writing-for-agents"
+      ]
+    }
+  ]
 }

@@ -1,4 +1,6 @@
 ---
+# Installed from upstream by skillshare, which compares file hashes.
+exclude: ^agents/skills/(diagnosing-bugs|grilling|humanizer)/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -36,6 +38,14 @@ repos:
         entry: ty check
         pass_filenames: false
         always_run: true
+  - repo: local
+    hooks:
+      - id: agent-self-checks
+        name: agent hook and skill self-checks
+        language: system
+        entry: bash -c 'git ls-files -z "agents/**/test_*.py" | xargs -0 -n1 -P8 python3 -I'
+        files: ^agents/.*\.py$
+        pass_filenames: false
   - repo: local
     hooks:
       - id: shfmt

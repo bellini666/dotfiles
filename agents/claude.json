@@ -8,12 +8,24 @@
     "pr": ""
   },
   "includeGitInstructions": false,
-  "outputStyle": "Concise",
+  "outputStyle": "Direct",
   "skipDangerousModePermissionPrompt": true,
   "agentPushNotifEnabled": true,
   "idleCompaction": false,
   "autoCompactEnabled": false,
+  "deniedMcpServers": [
+    { "serverName": "claude.ai AccuWeather®" },
+    { "serverName": "claude.ai Booking.com" },
+    { "serverName": "claude.ai Context7" },
+    { "serverName": "claude.ai Gmail" },
+    { "serverName": "claude.ai Google Calendar" },
+    { "serverName": "claude.ai Google Drive" },
+    { "serverName": "claude.ai Google Sheets" },
+    { "serverName": "claude.ai Notion" }
+  ],
   "skillOverrides": {
+    "diagnosing-bugs": "user-invocable-only",
+    "grilling": "user-invocable-only",
     "anthropic-skills:android-widget-builder": "off",
     "anthropic-skills:built-in-browser": "off",
     "anthropic-skills:computer-use": "off",

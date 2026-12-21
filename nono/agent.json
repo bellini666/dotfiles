@@ -5,7 +5,6 @@
     "description": "Agent-only grants stacked on safe.json and the nolabs-ai/claude or nolabs-ai/codex pack"
   },
   "groups": {
-    "include": ["rtk_state"],
     "exclude": ["vscode_macos"]
   },
   "filesystem": {
@@ -13,8 +12,7 @@
       "$HOME/.wakatime/claude-code",
       "$HOME/.wakatime/ai-sqlite",
       "$HOME/.config/ponytail/band",
-      "$HOME/.config/glab-cli",
-      { "path": "$HOME/Library/Application Support/rtk", "when": "macos" }
+      "$HOME/.config/glab-cli"
     ],
     "allow_file": [
       "$HOME/.ssh/known_hosts",
@@ -54,6 +52,7 @@
       "SSH_AUTH_SOCK",
       "CLAUDE_CONFIG_DIR",
       "CLAUDE_CODE_*",
+      "ENABLE_CLAUDEAI_MCP_SERVERS",
       "CODEX_HOME",
       "REX_*",
       "OSC7577_TOKEN"

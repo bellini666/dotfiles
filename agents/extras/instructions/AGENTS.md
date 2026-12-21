@@ -22,10 +22,8 @@ These instructions take precedence over the agent's default behaviors and over a
 
 ## Replies
 
-- Reply shape comes from the i-have-adhd plugin: always on in Claude, `$i-have-adhd` in Codex.
 - A question ("why…", "is this correct?", "should I…") gets an answer, not an edit. Answer, then stop.
-- After a change, report verification output, anything the diff can't show, and remaining gaps stated as facts about the current code ("sync.py still uses requests"). The diff speaks for itself.
-- Report what is true now. No narration of what you did, avoided or rejected, and no account of how things worked before, unless I ask.
+- After a change, report test results, what the diff can't show, and remaining gaps. No story of what you did.
 
 ## Approval
 
@@ -54,7 +52,10 @@ These instructions take precedence over the agent's default behaviors and over a
 Applies to commit bodies, PR/MR descriptions, review and thread replies, changelogs, READMEs, and docs. Code comments and docstrings follow Code Style.
 
 - Describe the current state only, in plain words, with bullets for separate changes. If you can't say it simply, you don't understand it yet; say that instead of padding.
-- Run the `humanizer` skill before posting any of the above. It holds the full rules and the per-artifact templates; a hook enforces its banned words and em dashes.
+- PR/MR text: one bullet per behavior change the diff can't show. Changelogs: one line per user-visible change.
+- Review and thread replies: decision first, one or two sentences, name the fixing commit. No thanks or apology.
+- Never add a fact the diff, the source or I didn't give you.
+- Run the `humanizer` skill before posting any of the above. These rules win where it differs. A hook rejects em dashes and stock AI words.
 
 ## Git
 
@@ -79,7 +80,9 @@ Applies to commit bodies, PR/MR descriptions, review and thread replies, changel
 
 ## Tests
 
-- Tests are the spec: main/master is always green, so a failure after your change is yours to trace. Fix the code or the test setup; never weaken the test. The `writing-tests` skill has the rest.
+- Tests are the spec: main/master is always green, so a failure after your change is yours to trace. Fix the code or the test setup; never weaken the test.
+- Load the `writing-tests` skill before the first edit to any test file, including when the test is one step of a feature or bug fix.
+- Test the functionality being added or changed, through the entry point its users or callers use. A helper split out for readability or complexity gets no test of its own.
 
 ## Types
 
@@ -96,5 +99,4 @@ When a task needs a path outside that set, say so up front and hand over the exa
 
 - Run the project's type checker and linter after edits. Read-only lint runs use `--no-fix`.
 - Run the tests covering the changed code. Never run full suites or E2E locally unless the repo requires it before pushing or I ask. After a rebase or small follow-up fix on a branch I've already authorized you to push, push and watch CI.
-- Verify only task-related files changed (`git diff --name-only`), and re-read your diff before reporting done.
 - Before committing, run `prek run --files <changed files>` if config exists. For CI failures, read the actual CI config. When a test that compares output passes locally and fails in CI, check for ANSI color codes: CI often forces or disables color.
