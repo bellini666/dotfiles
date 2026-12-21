@@ -1,0 +1,22 @@
+palette = "terminal"
+separator = " │ "
+
+# mise updates ccline.
+[update]
+check = false
+
+[[line]]
+left = [
+  { metric = "model", icon = "", format = '\[{name}\]', color = "cyan" },
+  { metric = "dir", icon = "", color = "yellow" },
+  { metric = "git", icon = "", format = "git:({branch}[{dirty}])", color = "magenta" },
+  { metric = "session_name", icon = "", color = "muted", options = { max_len = 60 } },
+  { metric = "duration", color = "muted" },
+  { metric = "timing.tps", icon = "", format = "out: {tps} tok/s", color = "muted" },
+]
+
+[[line]]
+left = [
+  { metric = "context", icon = "Context", bar = "eighths", cells = 10, format = "{pct}%", color = "green" },
+  { metric = "quota.5h", icon = "Usage", widget = "bar", bar = "eighths", cells = 10, format = "{pct}%[ (resets in {left})]", color = "bright_blue" },
+]

@@ -159,6 +159,7 @@ yq = 'latest'
 "cargo:tuicr" = 'latest'
 
 # github-release tools
+"github:Haleclipse/CCometixLine" = 'latest'
 "github:runkids/skillshare" = 'latest'
 
 # runtimes
