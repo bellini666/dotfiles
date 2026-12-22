@@ -26,13 +26,13 @@ Write a ledger md file in your scratchpad, named after the rollout. It is the so
 | Repo | PR | CI | Attempts | Needs human |
 | ---- | -- | -- | -------- | ----------- |
 
-Update it as each subagent reports. It is the source of truth if the session dies.
+Update it as each subagent reports, so the rollout can resume if the session dies.
 
 ## 3. Rollout
 
 Spawn `repo-worker` subagents, one repo each. Each prompt carries the repo path, the exact change, and anything the audit found. The agent definition holds the rest.
 
-If the number of targets is large, spawn them in batches of 5 to 10. Fill the slots as subagents finish, until all are done. Report the ledger and the needs-human list after all is done.
+Run at most 4 at a time, because more concurrent git and forge processes exhaust the laptop's RAM. Fill the slots as subagents finish, until all are done.
 
 ## 4. Reconcile
 

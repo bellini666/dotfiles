@@ -16,6 +16,7 @@ These instructions take precedence over the agent's default behaviors and over a
 - When I say "all" or "apply all", skip items you flagged as needing my decision. A rule I state applies only to what it names.
 - Prefer Context7, when configured, for unfamiliar or recently-updated library docs, then web search.
 - Ask before you commit, push, write to a remote service (PRs, issues, comments, chat, mutating APIs), or install anything globally (brew, `mise use -g`, `uv tool install`, `npm -g`). Project-local dependency syncs (`uv sync`, `npm install` in the repo) and one-shot `uvx`/`npx` runs need no permission under this rule.
+- A yes to commit or push covers later commits and pushes to that branch for the same task; watch CI after each push. A force-push is covered only when I asked for the rebase.
 - When working from a Slack, GitLab or GitHub thread, answer me in the session. Post replies only when I ask.
 - Never execute code or mutate state in a live production session (browser, shell, DB) without a yes for that specific action.
 - One PR/MR per repo per request unless I ask for a split, so each repo gets one review and one CI run.
@@ -49,13 +50,15 @@ These instructions take precedence over the agent's default behaviors and over a
 
 ## Writing
 
-Applies to commit bodies, PR/MR descriptions, review and thread replies, changelogs, READMEs, and docs. Code comments and docstrings follow Code Style.
+Applies to commit bodies, PR/MR descriptions, review and thread replies, changelogs, READMEs, docs, tickets, pages (Confluence, notebooks, artifacts), and messages drafted for me to send. Code comments and docstrings follow Code Style.
 
 - Describe the current state only, in plain words, with bullets for separate changes. If you can't say it simply, you don't understand it yet; say that instead of padding.
+- Include what the reader needs to decide or act. Leave out background they have, sections I didn't ask for, and file paths or line numbers that will go stale.
 - PR/MR text: one bullet per behavior change the diff can't show. Changelogs: one line per user-visible change.
 - Review and thread replies: decision first, one or two sentences, name the fixing commit. No thanks or apology.
 - Never add a fact the diff, the source or I didn't give you.
-- Run the `humanizer` skill before posting any of the above. These rules win where it differs. A hook rejects em dashes and stock AI words.
+- In a public repo, never use names, figures or vocabulary from private repos in code, tests, commits or release notes.
+- Run the `humanizer` skill on PR/MR descriptions, READMEs, docs and pages before posting them. Commit bodies, replies and other short text only need these rules. These rules win where it differs. A hook rejects em dashes and stock AI words.
 
 ## Git
 
@@ -87,7 +90,7 @@ Applies to commit bodies, PR/MR descriptions, review and thread replies, changel
 ## Types
 
 - Never make fields Optional to silence type errors; find the real source of the None.
-- No new `Any`, and no linter or type-checker suppression comments. Fix the underlying issue. If `Any` or a suppression is the only correct option (an untyped third-party API), propose it with the reason.
+- No new `Any`, and no linter or type-checker suppression comments. Fix the underlying issue. If `Any` or a suppression is the only correct option (an untyped third-party API), propose it with the reason. An approved suppression goes inline with its rule code, never as a global ignore.
 
 ## Sandbox
 
@@ -98,5 +101,5 @@ When a task needs a path outside that set, say so up front and hand over the exa
 ## Verification
 
 - Run the project's type checker and linter after edits. Read-only lint runs use `--no-fix`.
-- Run the tests covering the changed code. Never run full suites or E2E locally unless the repo requires it before pushing or I ask. After a rebase or small follow-up fix on a branch I've already authorized you to push, push and watch CI.
-- Before committing, run `prek run --files <changed files>` if config exists. For CI failures, read the actual CI config. When a test that compares output passes locally and fails in CI, check for ANSI color codes: CI often forces or disables color.
+- Run the tests covering the changed code. Never run full suites or E2E locally unless the repo requires it before pushing or I ask.
+- Before committing, run `prek run --files <changed files>` if config exists. For CI failures, read the actual CI config.

@@ -52,7 +52,14 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 2. Commit following the Git rules in `CLAUDE.md` or `AGENTS.md`. With a ticket, the body's last line is `Related to <TICKET>`, after a blank line.
 3. If `prek` or `pre-commit` config exists, let the hook run; on failure, fix and commit again (never `--no-verify`).
 4. Push with `git push -u origin HEAD`.
-5. If a PR already exists for the branch (`gh pr view` / `glab mr view`), go to step 4. Otherwise open one against the default branch, title in the commit format, body from the template with `Related to <TICKET>` at the end when there is a ticket, plus the PR footer from `CLAUDE.md` or `AGENTS.md`:
+5. If a PR already exists for the branch (`gh pr view` / `glab mr view`), go to step 4. Otherwise open one against the default branch, title in the commit format, body from the template with `Related to <TICKET>` at the end when there is a ticket, plus the footer below as the last line, after a blank line:
+
+   ```
+   Co-Authored-By: 🤖 <model name> [Claude Code](https://claude.com/claude-code), reviewed by the author
+   ```
+
+   In Codex, the link is `[Codex](https://openai.com/codex/)`.
+
    - GitHub: `gh pr create --base <default> --title ... --body-file <file>`
    - GitLab: `glab mr create --target-branch <default> --title ... --description "$(cat <file>)" --remove-source-branch --yes`
 
@@ -60,5 +67,5 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
 
 1. Take the full 40-char SHA from `git rev-parse HEAD`.
 2. From inside the repo, run the `deploy-watch` skill's watcher in the background by its absolute path under that skill's base directory (a sibling of this one): `<deploy-watch dir>/scripts/watch-github.sh <sha>` on GitHub, `<deploy-watch dir>/scripts/watch-gitlab.sh <sha>` on GitLab. The script reads the repo from the current directory. Its exit code is the result: 0 success, 1 failed, 2 canceled, 3 no CI appeared, 4 waiting on a manual job or approval, 5 API unreachable, 6 skipped with no jobs run, 7 still running at the 1-hour limit. Only 0 counts as green; report any other non-failure code and stop.
-3. If the PR intentionally needs an unreleased dependency and the failures come from that, stop and report "waiting on dependency release". On any other failure, read the failed job's log (`gh run view <run-id> --log-failed` or `glab ci trace <job-id>`), fix the root cause, commit, push, and go back to 1. Retry an infra flake once without changes.
+3. If the PR intentionally needs an unreleased dependency and the failures come from that, stop and report "waiting on dependency release". On any other failure, read the failed job's log (`gh run view <run-id> --log-failed` or `glab ci trace <job-id>`), fix the root cause, commit, push, and go back to 1. Retry an infra flake once without changes. When a test that compares output passes locally and fails in CI, check for ANSI color codes: CI often forces or disables color.
 4. Stop after 3 fix rounds and report the failing job, its log excerpt, and the hypothesis.
