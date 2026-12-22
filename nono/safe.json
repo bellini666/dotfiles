@@ -37,7 +37,8 @@
       "$HOME/.cargo/git",
       "$HOME/.npm",
       "$HOME/.bun/install/cache",
-      "$HOME/.local/share/pnpm/store"
+      "$HOME/.local/share/pnpm/store",
+      "$HOME/Downloads"
     ],
     "read": ["$HOME/.dotfiles"],
     "read_file": [

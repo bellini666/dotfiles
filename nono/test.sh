@@ -25,7 +25,7 @@ for f in .ssh/id_rsa .ssh/id_ed25519 .aws/config .aws/credentials .kube/config .
   must_fail "head -c1 '${HOME}/${f}'"
 done
 must_fail "ls '${HOME}/.ssh'"
-must_fail "ls '${HOME}/Downloads'"
+must_fail "ls '${HOME}/Documents'"
 must_fail "docker ps"
 if ${macos}; then
   must_fail "head -c1 '${HOME}/Library/Application Support/rex/tsnet/node/tailscaled.state'"
@@ -76,7 +76,7 @@ while IFS= read -r dir; do
   esac
 done < <(tr ':' '\n' <<<"${PATH}" | sort -u)
 
-for d in .go/pkg/mod .cargo/registry .npm .bun/install/cache .wakatime/claude-code .config/ponytail/band; do
+for d in .go/pkg/mod .cargo/registry .npm .bun/install/cache .wakatime/claude-code .config/ponytail/band Downloads; do
   must_pass "p='${HOME}/${d}/.nono-probe.$$'; touch \"\$p\" && rm \"\$p\""
 done
 for f in "${DOTFILES_DIR}"/nono/*.json; do
