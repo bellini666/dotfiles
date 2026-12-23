@@ -61,7 +61,7 @@ With repo paths after the ticket ID, run steps 1 to 4 in each repo, one at a tim
    In Codex, the link is `[Codex](https://openai.com/codex/)`.
 
    - GitHub: `gh pr create --base <default> --title ... --body-file <file>`
-   - GitLab: `glab api -X POST "projects/:id/merge_requests" -f source_branch=<branch> -f target_branch=<default> -f title="..." -F "description=@<file>" -F remove_source_branch=true`
+   - GitLab: `glab api -X POST "projects/:id/merge_requests" -f source_branch=<branch> -f target_branch=<default> -f "title=..." -F "description=@<file>" -F remove_source_branch=true`
 
 ### 4. Watch CI
 
