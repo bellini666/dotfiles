@@ -57,7 +57,7 @@ ALLOWLIST = [
 
 # Committed dev defaults and k8s manifests holding ARNs or SOPS values, never plaintext.
 NON_SECRET_PATH = re.compile(
-    r"(?<![\w./{},*~-])[~.]?/?(?:[\w-][\w.-]*/)*config/(?:k8s/(?:[\w-][\w.-]*/)*secrets\.ya?ml|local/local\.env)(?=$|[\s\"'|;&)])"
+    r"(?<![\w./{},*~-])[~.]?/?(?:[\w-][\w.-]*/)*(?:config/(?:k8s/(?:[\w-][\w.-]*/)*secrets\.ya?ml|local/local\.env)|resources/[\w-]+/local\.env)(?=$|[\s\"'|;&)])"
 )
 # Only reading these paths is safe. Copying or deleting them stays blocked.
 READ_VERBS = {"cat", "source"}

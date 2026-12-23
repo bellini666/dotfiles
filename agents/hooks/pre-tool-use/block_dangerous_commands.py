@@ -88,7 +88,7 @@ def no_verify(c: Command) -> bool:
 
 def add_all(c: Command) -> bool:
     args = git_args(c, "add")
-    if args is None:
+    if args is None or "-N" in args or "--intent-to-add" in args:
         return False
     paths = [a for a in args if not a.startswith("-")]
     return "." in paths or (any(a in ("-A", "--all") for a in args) and not paths)
