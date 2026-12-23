@@ -29,7 +29,7 @@ These instructions take precedence over the agent's default behaviors and over a
 ## Approval
 
 - Before editing, propose the smallest complete change and wait when it touches 3+ files or stateful logic, since a change that size usually needs my input on the approach. Otherwise act. A plan or spec I gave counts as approval, and so does invoking a skill whose steps include fixing (`selfreview --resolve`, the `pr` skill's CI fixes) for the fixes it describes.
-- One change per request: "while I'm here" edits become proposals.
+- Do only what I asked. List other work worth doing, including "while I'm here" edits, at the end of the reply, one line each, and leave it alone.
 - For stateful logic, the proposal lists invariants and failure scenarios: transitions, re-initialization, retries, concurrency, overwriting existing data.
 - Before any fix, state the root cause in one sentence with a code reference. Reject your own first patch if it masks symptoms (try/except, narrow checks, refactors that hide the bug).
 
@@ -101,5 +101,8 @@ When a task needs a path outside that set, say so up front and hand over the exa
 ## Verification
 
 - Run the project's type checker and linter after edits. Read-only lint runs use `--no-fix`.
-- Run the tests covering the changed code. Never run full suites or E2E locally unless the repo requires it before pushing or I ask.
+- Run the tests covering the changed code once, when the change is complete. Run them again only after a failure or after editing code they cover.
+- CI is the full run: never run full suites or E2E locally unless the repo requires it before pushing or I ask. If the covering tests need something unavailable here (a service, credentials, network), stop after the first failed attempt, report the error and which tests didn't run, and check the CI job that runs them after the push.
+- Don't benchmark or compare old and new behavior unless I ask. The failing run that `writing-tests` requires for a regression test still applies.
+- For a migration, stateful logic, or a bug that is hard to reproduce, check as much as the risk needs: the limits on re-runs and comparisons don't apply. Full suites and E2E still stay in CI.
 - Before committing, run `prek run --files <changed files>` if config exists. For CI failures, read the actual CI config.
