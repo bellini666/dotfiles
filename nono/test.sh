@@ -82,6 +82,10 @@ done
 for f in "${DOTFILES_DIR}"/nono/*.json; do
   must_pass "nono profile validate --strict '${f}'"
 done
+# Only Claude sessions get this TMPDIR, and Claude Code sets CLAUDECODE in the commands it runs.
+if [ -n "${CLAUDECODE:-}" ]; then
+  must_pass "[ \"\${TMPDIR}\" = '${HOME}/.cache/claude/claude-$(id -u)' ] && f=\$(mktemp \"\${TMPDIR}/nono-probe.XXXXXX\") && rm \"\$f\""
+fi
 must_pass "ls '${HOME}/dev' '${HOME}/.config/rex'"
 must_pass "safe true"
 must_pass "nono profile show safe >/dev/null && nono profile show agent >/dev/null"

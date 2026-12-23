@@ -162,7 +162,11 @@ done
 
 environment=""
 if [ -n "${vars}" ]; then
-  environment=",\"environment\":{\"allow_vars\":[${vars}]}"
+  environment="\"allow_vars\":[${vars}]"
+fi
+if [ "${name}" = claude ]; then
+  # The pack points TMPDIR at ~/.claude/tmp; keep it next to CLAUDE_CODE_TMPDIR (agent.json).
+  environment+="${environment:+,}\"set_vars\":{\"TMPDIR\":\"\$HOME/.cache/claude/claude-\$UID\"}"
 fi
 
 seatbelt=""
@@ -194,7 +198,7 @@ if [ "$(uname -s)" = Darwin ]; then
 
   seatbelt=",\"unsafe_macos_seatbelt_rules\":[${rules}]"
 fi
-printf '{"meta":{"name":"safe-session"},"extends":[%s]%s%s}\n' "${extends}" "${environment}" "${seatbelt}" \
+printf '{"meta":{"name":"safe-session"},"extends":[%s],"environment":{%s}%s}\n' "${extends}" "${environment}" "${seatbelt}" \
   >"${profile_dir}/session.json"
 
 args=(--profile "${profile_dir}/session.json" --allow-cwd)
@@ -234,14 +238,11 @@ else
   mode=run
 fi
 
-# nono wrap can't run the pack's before-hook (nolabs-ai/nono#2411), so this creates the TMPDIR
-# its ensure-dirs.sh would, and mutes the hook's failed-run warning. RUST_LOG is set only for nono:
-# it isn't in allow_vars, so the agent never sees it.
-nono_env=()
-if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
-  nono_env=("RUST_LOG=warn,nono::execution_runtime=error")
-  mkdir -p "${HOME}/.claude"
-  for dir in "${HOME}/.claude/tmp" "${HOME}/.claude/tmp/claude-$(id -u)"; do
+# The pack's before-hook doesn't know about the TMPDIR set above, so this creates it. nono drops
+# grants for paths missing at startup, so ~/.claude has to exist too.
+if [ "${name}" = claude ]; then
+  mkdir -p "${HOME}/.claude" "${HOME}/.cache"
+  for dir in "${HOME}/.cache/claude" "${HOME}/.cache/claude/claude-$(id -u)"; do
     mkdir -m 700 "${dir}" 2>/dev/null || true
     if [ -L "${dir}" ] || [ ! -O "${dir}" ]; then
       echo "safe: ${dir} is not a directory owned by you" >&2
@@ -249,6 +250,13 @@ if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
     fi
     chmod 700 "${dir}"
   done
+fi
+
+# nono wrap can't run the pack's before-hook (nolabs-ai/nono#2411), so this mutes its failed-run
+# warning. RUST_LOG is set only for nono: it isn't in allow_vars, so the agent never sees it.
+nono_env=()
+if [ "${mode}" = wrap ] && [ "${name}" = claude ]; then
+  nono_env=("RUST_LOG=warn,nono::execution_runtime=error")
 fi
 
 # nono drops grants for paths missing at startup, before the pack's hook creates this one, and
