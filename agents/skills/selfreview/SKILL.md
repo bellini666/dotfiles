@@ -19,6 +19,8 @@ By default it only reports: change nothing, not even a confirmed BLOCKER. With `
 5. Never judge a finding yourself in place of a verifier: you wrote the code. If a verifier can't run, leave its findings unchecked and say so in the report.
 6. Drop what the verifiers refute, apply their corrected severities, and report. With `--resolve`, resolve first, then report.
 
+Skip the review for docs-only, config-only, or single-line diffs.
+
 ### Resolve
 
 `--resolve` is the user's approval to fix every finding, NITs included, that the verifiers did not refute.
@@ -38,8 +40,6 @@ A later run in the same session reviews only what changed since the last one, un
 - Every round, right after step 1, run `bash <this skill's base directory>/scripts/snapshot.sh` from the repo root and keep the tree id it prints, together with the merge base.
 - When an earlier round has a tree id and the merge base is the same, the scratchpad file holds `git diff <earlier tree> <new tree>` instead of the branch diff. The ~50-line limit counts that diff. When the merge base moved, review the whole branch.
 - Give the verifiers the findings they would check that are still open from the earlier table, and carry the ones that remain into the new table.
-
-Skip this for docs-only, config-only, or single-line diffs.
 
 When the user asks for a whole-repo review, the reviewers cover the repo instead of the diff, and these replace the matching rules above and below:
 
