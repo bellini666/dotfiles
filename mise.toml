@@ -106,6 +106,7 @@ zsh = "latest"
 "brew:openjdk@17" = { os = "macos" }
 "brew:postgresql@17" = { os = "macos" }
 "brew:pup" = { os = "macos" }
+"brew:sem-cli" = { os = "macos" }
 "brew:snitch" = { os = "macos" }
 "brew:tectonic" = { os = "macos" }
 "brew:ttyd" = { os = "macos" }
