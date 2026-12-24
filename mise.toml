@@ -142,8 +142,6 @@ fi
 for pack in nolabs-ai/claude nolabs-ai/codex; do
   nono pull --fetch-only --force "$pack"
 done
-# Refreshes Codex's plugin catalog, which can outlast skillshare's 3-minute limit (openai/codex#47286).
-codex plugin list --json >/dev/null </dev/null
 skillshare sync plugins --no-tui -g
 skillshare plugin update --all --no-tui -g
 '''
