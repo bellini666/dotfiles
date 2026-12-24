@@ -239,9 +239,10 @@ else
 fi
 
 # The pack's before-hook doesn't know about the TMPDIR set above, so this creates it. nono drops
-# grants for paths missing at startup, so ~/.claude has to exist too.
+# grants for paths missing at startup, so ~/.claude and the WakaTime plugin's files have to exist too.
 if [ "${name}" = claude ]; then
-  mkdir -p "${HOME}/.claude" "${HOME}/.cache"
+  mkdir -p "${HOME}/.claude" "${HOME}/.cache" "${HOME}/.wakatime/claude-code" "${HOME}/.wakatime/ai-sqlite"
+  touch "${HOME}/.wakatime/claude-code.log"
   for dir in "${HOME}/.cache/claude" "${HOME}/.cache/claude/claude-$(id -u)"; do
     mkdir -m 700 "${dir}" 2>/dev/null || true
     if [ -L "${dir}" ] || [ ! -O "${dir}" ]; then
