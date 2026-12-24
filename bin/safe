@@ -203,6 +203,19 @@ printf '{"meta":{"name":"safe-session"},"extends":[%s],"environment":{%s}%s}\n' 
 
 args=(--profile "${profile_dir}/session.json" --allow-cwd)
 
+# Commits are signed through the agent, and the sandbox can't read the keys to load them later.
+if [ -n "${pack}" ] && [ -t 0 ]; then
+  agent_status=0
+  ssh-add -l >/dev/null 2>&1 || agent_status=$?
+  if [ "${agent_status}" -eq 1 ]; then # 1: agent reachable but empty
+    if [ "$(uname -s)" = Darwin ]; then
+      ssh-add --apple-load-keychain || true
+    else
+      ssh-add || true
+    fi
+  fi
+fi
+
 if [ -n "${pack}" ] && [ -n "${SSH_AUTH_SOCK:-}" ] && [ -S "${SSH_AUTH_SOCK}" ]; then
   args+=(--allow-unix-socket "${SSH_AUTH_SOCK}")
 fi
