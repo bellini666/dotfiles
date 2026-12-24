@@ -27,20 +27,4 @@ fi
 if [ "$(gsettings get org.gnome.desktop.interface monospace-font-name)" != "'Hack Nerd Font 11'" ]; then
   gsettings set org.gnome.desktop.interface monospace-font-name 'Hack Nerd Font 11'
 fi
-
-# brew-cask (and thus the font-* casks) is macOS-only, so fonts are fetched
-# directly here. Target names match what the old bootstrap.sh downloaded so
-# existing installs are detected.
-FONTS_DIR="$HOME/.local/share/fonts"
-mkdir -p "$FONTS_DIR"
-fetch_font() {
-  [ -f "$FONTS_DIR/$1" ] || curl -fsSLo "$FONTS_DIR/$1" "$2"
-}
-fetch_font "codicon.ttf" https://unpkg.com/@vscode/codicons/dist/codicon.ttf
-fetch_font "Hack Regular Nerd Font Complete.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/Hack/HackNerdFont-Regular.ttf
-fetch_font "Inconsolata Nerd Font Complete.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/Inconsolata/InconsolataNerdFont-Regular.ttf
-fetch_font "Fira Code Regular Nerd Font Complete.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/FiraCode/FiraCodeNerdFont-Regular.ttf
-fetch_font "JetBrains Mono Nerd Font Complete.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/JetBrainsMono/NoLigatures/JetBrainsMonoNLNerdFont-Regular.ttf
-fetch_font "SymbolsNerdFont-Regular.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFont-Regular.ttf
-fetch_font "SymbolsNerdFontMono-Regular.ttf" https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf
 '''

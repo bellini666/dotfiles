@@ -1,24 +1,5 @@
-[dotfiles]
-"~/.config/mise/conf.d/macos.toml" = "mise/macos.toml"
-
 [bootstrap.hooks.post-packages]
 run = '''
-# mise owns which formulae are needed (its closure plus `packages prune`).
-# Stop brew's autoremove — run by the `brew cleanup` below — from deleting
-# closure deps mise still wants, e.g. a mid-transition dep like openssl@4
-# that no installed formula records yet. Otherwise mise repours it every
-# run and cleanup deletes it again, an endless loop.
-export HOMEBREW_NO_AUTOREMOVE=1
-
 mise bootstrap packages prune --manager brew --yes
 mise bootstrap packages prune --manager brew-cask --yes
-
-# mise prune leaves old keg versions and the download cache behind (it pours
-# new versions alongside old ones); brew cleanup reclaims those. It needs the
-# `update` first: cleanup only drops a keg older than what brew's own API
-# snapshot calls current, and mise pours without ever refreshing that snapshot,
-# so brew otherwise still believes the superseded keg is the latest.
-command -v brew >/dev/null 2>&1 || exit 0
-brew update --quiet
-brew cleanup
 '''

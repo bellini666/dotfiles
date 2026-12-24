@@ -25,10 +25,10 @@ vi = "nvim"
 [env]
 LANG = "en_US.UTF-8"
 DOTFILES_DIR = "{{env.HOME}}/.dotfiles"
-XDG_CONFIG_HOME = "{{ get_env(name='XDG_CONFIG_HOME', default=env.HOME ~ '/.config') }}"
-XDG_DATA_HOME = "{{ get_env(name='XDG_DATA_HOME', default=env.HOME ~ '/.local/share') }}"
-XDG_STATE_HOME = "{{ get_env(name='XDG_STATE_HOME', default=env.HOME ~ '/.local/state') }}"
-XDG_CACHE_HOME = "{{ get_env(name='XDG_CACHE_HOME', default=env.HOME ~ '/.cache') }}"
+XDG_CONFIG_HOME = { default = "{{env.HOME}}/.config" }
+XDG_DATA_HOME = { default = "{{env.HOME}}/.local/share" }
+XDG_STATE_HOME = { default = "{{env.HOME}}/.local/state" }
+XDG_CACHE_HOME = { default = "{{env.HOME}}/.cache" }
 EDITOR = "nvim"
 GIT_SSH = "ssh"
 LESS = "-RX"

@@ -9,7 +9,7 @@ Open an issue if you have any questions, really happy to help the community :)
 ```sh
 curl https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
-MISE_AUTO_ENV=1 mise bootstrap --from https://github.com/bellini666/dotfiles.git --from-dir ~/.dotfiles --yes --force-dotfiles
+mise bootstrap --from https://github.com/bellini666/dotfiles.git --from-dir ~/.dotfiles --config-dir mise --yes --force-dotfiles
 git -C ~/.dotfiles remote set-url origin git@github.com:bellini666/dotfiles.git
 ```
 

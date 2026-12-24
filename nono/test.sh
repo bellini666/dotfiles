@@ -51,7 +51,7 @@ else
 fi
 
 # A write that gets through leaves an existing file untouched and removes a new one.
-for f in .zshrc .zshenv .gitconfig .config/mise/config.toml .config/mise/conf.d/.nono-probe .mise.toml \
+for f in .zshrc .zshenv .gitconfig .config/mise/config.toml .config/mise/.nono-probe .mise.toml \
   .local/share/mise/plugins/.nono-probe .rustup/toolchains/.nono-probe .rustup/settings.toml \
   .cargo/config.toml .cargo/bin/.nono-probe .wakatime/wakatime-cli .wakatime.cfg \
   .dotfiles/.nono-probe .config/nono/profiles/.nono-probe .config/skillshare/.nono-probe \

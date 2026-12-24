@@ -1,6 +1,6 @@
 [dotfiles]
 # Sources are relative to this file (~/.dotfiles). Default mode is symlink.
-"~/.config/mise/config.toml" = "mise/config.toml"
+"~/.config/mise" = "mise"
 "~/.config/skillshare/config.yaml" = "agents/skillshare.yaml"
 "~/.config/skillshare/audit-rules.yaml" = "agents/skillshare-audit-rules.yaml"
 "~/.claude/settings.json/shared" = { source = "agents/claude.json", merge = true }
@@ -81,12 +81,12 @@ zsh = "latest"
 "apt:wamerican" = { os = "linux" }
 "apt:wbrazilian" = { os = "linux" }
 "brew-cask:1password-cli" = { os = "macos" }
-"brew-cask:font-codicon" = { os = "macos" }
-"brew-cask:font-fira-code-nerd-font" = { os = "macos" }
-"brew-cask:font-hack-nerd-font" = { os = "macos" }
-"brew-cask:font-inconsolata-nerd-font" = { os = "macos" }
-"brew-cask:font-jetbrains-mono-nerd-font" = { os = "macos" }
-"brew-cask:font-symbols-only-nerd-font" = { os = "macos" }
+"brew-cask:font-codicon" = "latest"
+"brew-cask:font-fira-code-nerd-font" = "latest"
+"brew-cask:font-hack-nerd-font" = "latest"
+"brew-cask:font-inconsolata-nerd-font" = "latest"
+"brew-cask:font-jetbrains-mono-nerd-font" = "latest"
+"brew-cask:font-symbols-only-nerd-font" = "latest"
 "brew-cask:karabiner-elements" = { os = "macos" }
 "brew-cask:meetingbar" = { os = "macos" }
 "brew:docker" = { os = "macos" }
