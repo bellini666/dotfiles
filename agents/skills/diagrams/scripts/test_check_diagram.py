@@ -14,7 +14,7 @@ def check(text: str | None = None, path: pathlib.Path | None = None) -> tuple[in
     return result.returncode, result.stdout
 
 
-for doc in (HERE.parent / "SKILL.md", HERE.parent / "references" / "patterns.md"):
+for doc in (HERE.parent / "references" / "unicode.md", HERE.parent / "references" / "patterns.md"):
     assert check(path=doc)[0] == 0, doc
 
 # name: (diagram, expected report kind)
