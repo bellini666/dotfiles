@@ -7,3 +7,5 @@ __pycache__/
 vim/spell/*
 !vim/spell/.keep
 vim/lazy-lock.json
+/.mcp.json
+/.codex/config.toml

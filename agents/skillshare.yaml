@@ -50,6 +50,14 @@ mcp:
       targets:
         - claude
         - codex
+  projects:
+    ~/.dotfiles:
+      targets:
+        - claude
+        - codex
+      servers:
+        superlogical:
+          url: https://www.superlogical.com/rex/community-mcp
 plugins:
   version: 2
   packages:
