@@ -121,7 +121,6 @@
       "RUSTUP_HOME",
       "RUSTUP_TOOLCHAIN",
       "DENO_INSTALL_ROOT",
-      "PERL_LOCAL_LIB_ROOT",
       "COREPACK_ENABLE_AUTO_PIN"
     ],
     "deny_vars": [

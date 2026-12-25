@@ -33,7 +33,6 @@ EDITOR = "nvim"
 GIT_SSH = "ssh"
 LESS = "-RX"
 GOPATH = "{{env.HOME}}/.go"
-PERL_LOCAL_LIB_ROOT = "{{env.HOME}}/.local/perl"
 PIP_REQUIRE_VIRTUALENV = "true"
 PYTHONPYCACHEPREFIX = "{{env.HOME}}/.cache/python"
 RIPGREP_CONFIG_PATH = "{{env.DOTFILES_DIR}}/rg/ripgreprc"
@@ -57,9 +56,10 @@ biome = 'latest'
 bottom = 'latest'
 cheat = 'latest'
 cloudflared = 'latest'
+cmake = 'latest'
 copier = 'latest'
 cosign = 'latest'
-docker-compose = 'latest'
+docker-compose = { version = 'latest', os = ['linux'] }
 doctl = 'latest'
 dprint = 'latest'
 duf = 'latest'
@@ -143,9 +143,11 @@ yq = 'latest'
 "pypi:datadog" = "latest"
 "pypi:django-language-server" = "latest"
 "pypi:djlint" = "latest"
+"pypi:httpie" = "latest"
 "pypi:ipython" = "latest"
 "pypi:mypy" = "latest"
 "pypi:nox" = "latest"
+"pypi:pgcli" = "latest"
 "pypi:pyrefly" = "latest"
 "pypi:pytest" = "latest"
 "pypi:pytest-language-server" = "latest"
@@ -160,8 +162,12 @@ yq = 'latest'
 "cargo:tuicr" = 'latest'
 
 # github-release tools
+"github:Ataraxy-Labs/sem" = 'latest'
+"github:DataDog/pup" = 'latest'
 "github:Haleclipse/CCometixLine" = 'latest'
+"github:googleworkspace/cli" = 'latest'
 "github:runkids/skillshare" = 'latest'
+"github:tectonic-typesetting/tectonic" = 'latest'
 
 # runtimes
 bun = 'latest'
