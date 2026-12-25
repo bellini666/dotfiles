@@ -103,6 +103,8 @@ COMMANDS = [
     ("cd repo && gh pr create --title 'Fix' --body 'Handle empty input.'", True),
     ("git -C repo commit -m 'Leverage the API'", True),
     ("git commit -m 'Previously it returned None.'", False),
+    ("git commit -m 'Retries hide outages. Let that sink in.'", True),
+    ("git commit -m 'The part that matters is the lockfile.'", True),
 ]
 
 TEMPLATE_COMMANDS = [
@@ -138,6 +140,54 @@ WRITES = [
     ("CHANGELOG.md", "No behavior changes.", True),
     ("CHANGELOG.md", "Fix crash on None.", False),
     ("app.py", "# no longer raises on None", False),
+    ("app.py", "x = 1  # previously 2\n", True),
+    ("app.py", 'def f():\n    """Parse the date.\n\n    Previously raised on None.\n    """\n', True),
+    ("app.js", "#!/usr/bin/env node\nconst previously = 1;\n", False),
+    ("app.py", "# this value is used to fetch the token\n", False),
+    ("app.py", "# insertion order is preserved by dict\n", False),
+    ("README.md", "The config is unchanged.", False),
+    *(
+        ("CHANGELOG.md", text, True)
+        for text in [
+            "This fixes the bug — for good.",
+            "This quietly fixes the bug.",
+            "Great question!",
+            "- Retry logic is untouched",
+            "It's not just a fix, it's a redesign.",
+            "This does not mean X. It means Y.",
+            "That doesn't mean it failed. It means it retried.",
+            "That distinction matters!\u00a0Next.",
+            "That distinction matters.",
+            "That's the real win.",
+            "That is the real win.",
+            "Let that sink in.",
+            "Read that again.",
+            "The hard part is invalidation.",
+            "Anything unconfirmed is flagged rather than guessed.",
+            "This section is organized by owner.",
+        ]
+    ),
+    *(
+        ("CHANGELOG.md", text, False)
+        for text in [
+            "Bumped dependencies.\n\n- celery 5.5.1 -> 5.5.2",
+            "GitLab support is out of scope; see #88.",
+            "Keyed by `(model, pk)` rather than by instance.",
+            "This does not mean the same thing in Postgres as it means in MySQL.",
+            "The worker must read that again from disk.",
+            "That distinction matters for pg_dump.",
+            "Let that sink in the background.",
+            "Do you want me to take this over, or will you push the fix?",
+            "The bot replied 'Would you like me to retry?' instead of retrying.",
+            "The new part is uploaded before the manifest.",
+            "The hard part of the disk failed.",
+            "The queue is organized by priority.",
+            "Values are preserved across restarts.",
+            "The response shape is the same for v1 and v2 clients.",
+            "`foo` no longer raises on None.",
+            "The config is unchanged.",
+        ]
+    ),
     *(
         (path, "Leverage the robust API.", blocked)
         for path, blocked in [
@@ -162,7 +212,7 @@ PATCHES = [
             ("README.md", "Run the tests.", False),
             ("/project/AGENTS.md", "Leverage the robust API.", False),
             ("/project/skills/humanizer/SKILL.md", "Leverage the robust API.", False),
-            ("/project/hooks/lib/test_prose_lint.py", "# Previously this crashed.", False),
+            ("/project/hooks/lib/prose_lint.py", "# Previously this crashed.", False),
         ]
     ),
     (
