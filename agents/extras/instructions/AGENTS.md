@@ -33,6 +33,7 @@ These instructions take precedence over the agent's default behaviors and over a
 - Do only what I asked. List other work worth doing, including "while I'm here" edits, at the end of the reply, one line each, and leave it alone.
 - For stateful logic, the proposal lists invariants and failure scenarios: transitions, re-initialization, retries, concurrency, overwriting existing data.
 - Before any fix, state the root cause in one sentence with a code reference. Reject your own first patch if it masks symptoms (try/except, narrow checks, refactors that hide the bug).
+- Before fixing a shared function, find every caller, then fix the cause once in the shared code.
 
 ## Evidence Before Claims
 
@@ -45,6 +46,7 @@ These instructions take precedence over the agent's default behaviors and over a
 
 - Python docstrings follow PEP 257: a one-sentence summary, a blank line, then extra context if needed. No parameter tables or restated type hints.
 - Comments default to zero. Delete it, re-read the code: if no question remains, it stays deleted. Keep only a hidden constraint, a subtle invariant, a workaround plus its reference, or why a magic value was chosen.
+- Before writing new code, use the first that fully works: an existing helper in the repo, the standard library or framework, an installed dependency. Never add a dependency for a few lines.
 - Separate logical sections inside functions with a blank line.
 - A function with one call site is inlined. Extract only for two or more real call sites, recursion, or a caller past ~50 lines, because each helper is one more jump for the reader. "It reads better" and "it might be reused" are not reasons. In a file with an established different convention, follow the file.
 - No abstractions for hypothetical future flexibility.

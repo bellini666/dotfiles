@@ -11,7 +11,6 @@
     "allow": [
       "$HOME/.wakatime/claude-code",
       "$HOME/.wakatime/ai-sqlite",
-      "$HOME/.config/ponytail/band",
       "$HOME/.config/glab-cli"
     ],
     "allow_file": [
@@ -26,7 +25,6 @@
       "$HOME/dev",
       "$HOME/.config/rex",
       "$HOME/.wakatime",
-      "$HOME/.config/ponytail",
       "$HOME/.config/skillshare",
       "$HOME/.local/state/skillshare",
       "$HOME/.local/share/skillshare",

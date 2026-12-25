@@ -5,6 +5,7 @@ What outside the diff does this break or slow down?
 - Name the one fact this change's safety depends on (for example, "no caller passes None here"). Prove it by running the real code in a throwaway script or an existing test, and include the output. If you can't run it, mark it unproven.
 - Find every existing caller of each changed function or endpoint. Does the new behavior still satisfy them?
 - Changed signatures, return types, or exception types that callers depend on.
+- Judge performance against the load the repo really has, from its README, deploy config and data sizes. Say which load you assumed.
 - Unbounded work: unbounded querysets, `bulk_create` without batching, loops over unbounded input.
 - Work done inside a lock or transaction that could be done outside it.
 - Missing indexes for new filter/order columns.

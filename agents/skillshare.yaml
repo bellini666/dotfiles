@@ -94,16 +94,6 @@ plugins:
         codex:
           source: https://github.com/nolabs-ai/nono-packs/tree/main/codex
           plugin: nono
-    ponytail:
-      source: https://github.com/DietrichGebert/ponytail.git
-      plugin: ponytail
-      bindings:
-        claude:
-          source: https://github.com/DietrichGebert/ponytail.git
-          plugin: ponytail
-        claude-sc:
-          source: https://github.com/DietrichGebert/ponytail.git
-          plugin: ponytail
 hooks:
   entries:
     guards:

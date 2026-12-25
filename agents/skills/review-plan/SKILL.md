@@ -35,10 +35,7 @@ Invoking this skill approves edits to the working plan defined in step 1. It doe
 
 Spawn reviewers A and B **in the background**, one `reviewer` agent each (a general agent where that type does not exist). Each gets the working plan's path, the context, the shared brief and its own checklist. For a short plan in a single repo that changes no stored data, public API or dependency, spawn one agent with both checklists instead.
 
-On Claude Code:
-
-- Run them on `model: "opus"`.
-- When the ponytail plugin is installed, give reviewer B the absolute path of its `skills/ponytail/SKILL.md`. Its directory is the `installPath` in `${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/installed_plugins.json`. Pass the path instead of loading the skill here, because loading it changes the rest of the session.
+On Claude Code, run them on `model: "opus"`.
 
 If a reviewer fails or returns nothing, run it once more. If it fails again, continue with the other one's findings. If no review ran, say so and stop.
 
@@ -116,7 +113,13 @@ If someone follows this plan exactly, does the goal work, and what breaks?
 
 What is the smallest design that fully meets the goal, and why isn't this plan it?
 
-Read the ponytail file first, if you were given one, and use its "smallest complete change" order as your yardstick. Ignore its instructions about sessions, levels and reply format.
+For each part of the plan, the first of these that fully meets the goal is the yardstick:
+
+1. Leave it out: the goal doesn't need it.
+2. Use what the codebase already has, the way the surrounding code does.
+3. Use the standard library, the framework or the platform.
+4. Use an installed dependency.
+5. Write the minimum new code.
 
 - **Start from the goal**: before opening the plan, read the context and the code around the goal, and sketch the simplest design that would work in this codebase. Then open the plan. Each place where the plan is bigger needs a reason in the goal.
 - **Existing code**: for each new module, helper, model, endpoint or pattern, search the repo for one that already does it or nearly does. Search by behavior and by several names, and cite what you find.

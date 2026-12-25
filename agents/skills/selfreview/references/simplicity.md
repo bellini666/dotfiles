@@ -2,7 +2,7 @@
 
 Given the stated intent, what in the diff should not exist, and which rule in the instruction files listed in the diff file does it break?
 
-- Reimplemented standard-library functions or existing repo helpers, unneeded dependencies, abstractions with one implementation, config for values that never change, dead code, and flexibility nobody asked for.
+- Reimplemented standard-library functions or existing repo helpers, unneeded dependencies, abstractions with one implementation, config for values that never change, dead code, and flexibility nobody asked for. Before calling code unused, search the whole repo for it, including config, tests and names used as strings.
 - A fix at the wrong level: one caller patched while the shared function stays broken, or a special case that hides the cause. Name where the fix belongs.
 - Test bloat. Every new test must guard a behavior the diff adds or a bug it fixes. Flag tests that:
   - exercise the framework, the language, or a library instead of this code;

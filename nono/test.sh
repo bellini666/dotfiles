@@ -76,7 +76,7 @@ while IFS= read -r dir; do
   esac
 done < <(tr ':' '\n' <<<"${PATH}" | sort -u)
 
-for d in .go/pkg/mod .cargo/registry .npm .bun/install/cache .wakatime/claude-code .config/ponytail/band Downloads; do
+for d in .go/pkg/mod .cargo/registry .npm .bun/install/cache .wakatime/claude-code Downloads; do
   must_pass "p='${HOME}/${d}/.nono-probe.$$'; touch \"\$p\" && rm \"\$p\""
 done
 for f in "${DOTFILES_DIR}"/nono/*.json; do
