@@ -16,7 +16,6 @@
 "~/.config/nono/profiles/docker.json" = "nono/docker.json"
 "~/.config/ponytail/config.json" = "ponytail/config.json"
 "~/.gitconfig" = "git/gitconfig"
-"~/.config/kitty" = "kitty"
 "~/.pdbrc.py" = "python/pdbrc.py"
 "~/.config/starship.toml" = "starship/starship.toml"
 "~/.config/nvim" = "vim"
