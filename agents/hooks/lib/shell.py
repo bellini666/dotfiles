@@ -4,7 +4,7 @@ It is a word splitter for accident guards, not a shell parser.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 WRAPPERS = {
     "sudo",
@@ -32,10 +32,13 @@ WRAPPER_VALUE_FLAGS = {
     "timeout": {"-s", "-k", "--signal", "--kill-after"},
     "xargs": {"-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a"},
 }
-SHELLS = {"sh", "bash", "zsh"}
+SHELLS = {"sh", "bash", "zsh", "dash"}
+SHELL_LONG_OPTIONS_WITH_VALUE = {"--rcfile", "--init-file"}
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 SEPARATORS = ";&|\n()`"
-MAX_DEPTH = 3
+COMMENT_START = SEPARATORS + " \t"
+MAX_DEPTH = 6
+MAX_NESTED_QUOTES = 50
 
 HEREDOC = re.compile(r"""(<<-?\s*['"]?(\w+)['"]?[^\n]*\n)[\s\S]*?(\n\s*\2\b)""", re.ASCII)
 LINE_CONTINUATION = re.compile(r"\\\r?\n\s*")
@@ -46,15 +49,56 @@ DIRNAME = re.compile(r"^.*/(?=.)")
 
 @dataclass(slots=True)
 class Command:
-    """One simple command's words, whether it pipes into the next one, and the command piping into it."""
+    """One simple command.
+
+    `piped` says whether it pipes into the next one and `prev` is the command piping into it. `env` holds the
+    assignments in front of it and the variables exported before it.
+    """
 
     words: list[str]
     piped: bool
     prev: "Command | None" = None
+    env: dict[str, str] = field(default_factory=dict)
 
 
 def strip_heredocs(cmd: str) -> str:
     return HEREDOC.sub(r"\1\3", cmd)
+
+
+def closing_paren(text: str, start: int, nested: int = 0) -> int:
+    """Return the index of the parenthesis closing the one at `start`, or -1."""
+    if nested > MAX_NESTED_QUOTES:
+        return -1
+    depth = 0
+    quote = None
+    i = start
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and quote != "'":
+            i += 1
+        elif quote == "'":
+            if c == "'":
+                quote = None
+        elif c == '"':
+            quote = None if quote else '"'
+        elif quote == '"':
+            if text.startswith("$(", i):
+                i = closing_paren(text, i + 1, nested + 1)
+                if i < 0:
+                    return -1
+        elif c == "'":
+            quote = "'"
+        elif c == "#" and text[i - 1] in COMMENT_START:
+            while i + 1 < len(text) and text[i + 1] != "\n":
+                i += 1
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
 
 
 def tokenize(cmd: str) -> list[tuple[list[str], str]]:
@@ -64,6 +108,8 @@ def tokenize(cmd: str) -> list[tuple[list[str], str]]:
     word = ""
     in_word = False
     quote = None
+    # After one unclosed parenthesis the rest is split at every parenthesis, so the text is scanned only once.
+    balanced = True
 
     def end_word() -> None:
         nonlocal word, in_word
@@ -85,7 +131,24 @@ def tokenize(cmd: str) -> list[tuple[list[str], str]]:
     while i < len(text):
         c = text[i]
         following = text[i + 1] if i + 1 < len(text) else ""
-        if quote == "'":
+
+        end = -1
+        if quote != "'" and c == "`":
+            end = text.find("`", i + 1)
+        elif quote != "'" and balanced:
+            # items=(...) is one assignment, not a subshell.
+            if c == "(" and word.endswith("=") and quote is None:
+                end = closing_paren(text, i)
+                balanced = end > 0
+            elif following == "(" and (c == "$" or (c in "<>" and quote is None)):
+                end = closing_paren(text, i + 1)
+                balanced = end > 0
+
+        if end > 0:
+            word += text[i : end + 1]
+            in_word = True
+            i = end
+        elif quote == "'":
             if c == "'":
                 quote = None
             else:
@@ -124,13 +187,14 @@ def tokenize(cmd: str) -> list[tuple[list[str], str]]:
     return segments
 
 
-def quoted_substitutions(cmd: str) -> list[str]:
-    """Return the $(...) and backtick bodies inside double quotes.
+def substitutions(cmd: str) -> list[str]:
+    """Return the bodies of $(...), <(...), >(...) and backticks.
 
-    The tokenizer keeps double-quoted text as one word, but these substitutions still run.
+    The tokenizer keeps each one inside a word, but the commands in it still run.
     """
     found = []
     quote = None
+    balanced = True
     i = 0
     while i < len(cmd):
         c = cmd[i]
@@ -143,20 +207,18 @@ def quoted_substitutions(cmd: str) -> list[str]:
             quote = None if quote else '"'
         elif c == "'" and not quote:
             quote = "'"
-        elif quote == '"' and c == "$" and cmd[i + 1 : i + 2] == "(":
-            depth = 0
-            j = i + 1
-            while j < len(cmd):
-                if cmd[j] == "(":
-                    depth += 1
-                elif cmd[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                j += 1
-            found.append(cmd[i + 2 : j])
-            i = j
-        elif quote == '"' and c == "`":
+        elif c == "#" and not quote and (i == 0 or cmd[i - 1] in COMMENT_START):
+            while i + 1 < len(cmd) and cmd[i + 1] != "\n":
+                i += 1
+        elif cmd[i + 1 : i + 2] == "(" and (c == "$" or (c in "<>" and not quote)) and (quote or balanced):
+            end = closing_paren(cmd, i + 1)
+            balanced = balanced and end >= 0
+            if end < 0 and quote:
+                end = len(cmd)
+            if end >= 0:
+                found.append(cmd[i + 2 : end])
+                i = end
+        elif c == "`":
             end = cmd.find("`", i + 1)
             if end < 0:
                 break
@@ -166,15 +228,39 @@ def quoted_substitutions(cmd: str) -> list[str]:
     return found
 
 
-def commands(cmd: str, depth: int = 0) -> list[Command]:
+def shell_args(words: list[str]) -> tuple[str, list[str]]:
+    """Split a shell invocation into its short option letters and the arguments after the options.
+
+    With `c` among the letters, the first argument is the script: `bash -euo pipefail -c "..."`.
+    """
+    letters = ""
+    i = 1
+    while i < len(words) and words[i].startswith(("-", "+")):
+        word = words[i]
+        i += 1
+        if word in ("-", "--"):
+            break
+        if word.startswith("--"):
+            i += word in SHELL_LONG_OPTIONS_WITH_VALUE
+        else:
+            letters += word[1:]
+            i += word.count("o") + (word.count("O") if words[0] == "bash" else 0)
+    return letters, words[i:]
+
+
+def commands(cmd: str, depth: int = 0, exported: dict[str, str] | None = None) -> list[Command]:
     segments = tokenize(cmd)
+    exported = dict(exported or {})
     out: list[Command] = []
     previous: Command | None = None
 
     for index, (tokens, sep) in enumerate(segments):
         i = 0
         wrapper = None
+        env = dict(exported)
         while i < len(tokens) and (ASSIGNMENT.match(tokens[i]) or tokens[i] in WRAPPERS):
+            if tokens[i] == "command" and tokens[i + 1 : i + 2] in (["-v"], ["-V"]):
+                break
             if tokens[i] in WRAPPERS:
                 wrapper = tokens[i]
                 i += 1
@@ -183,6 +269,8 @@ def commands(cmd: str, depth: int = 0) -> list[Command]:
                 if wrapper == "timeout" and i < len(tokens):
                     i += 1
             else:
+                name, _, value = tokens[i].partition("=")
+                env[name] = value
                 i += 1
 
         words = tokens[i:]
@@ -192,22 +280,37 @@ def commands(cmd: str, depth: int = 0) -> list[Command]:
             previous = None
             continue
 
-        words[0] = DIRNAME.sub("", words[0])
-        command = Command(words, piped=sep == "|")
+        # The slashes inside a leading substitution are not part of the command's path.
+        head = 0
+        if words[0].startswith("$("):
+            head = closing_paren(words[0], 1) + 1
+        elif words[0].startswith("`"):
+            head = words[0].find("`", 1) + 1
+        if head == 0 or "/" in words[0][head:]:
+            words[0] = DIRNAME.sub("", words[0][head:])
+        command = Command(words, piped=sep == "|", env=env)
         if index > 0 and segments[index - 1][1] == "|":
             command.prev = previous
         previous = command
         out.append(command)
 
-        match words:
-            case [shell, "-c", script, *_] if shell in SHELLS and script and depth < MAX_DEPTH:
-                out.extend(commands(script, depth + 1))
-            case _:
-                pass
+        script = ""
+        if words[0] == "export":
+            exported |= {name: value for name, equals, value in (w.partition("=") for w in words[1:]) if equals}
+        elif words[0] == "unset":
+            exported = {name: value for name, value in exported.items() if name not in words[1:]}
+        elif words[0] == "eval":
+            script = " ".join(words[2:] if words[1:2] == ["--"] else words[1:])
+        elif words[0] in SHELLS:
+            letters, args = shell_args(words)
+            if "c" in letters and args:
+                script = args[0]
+        if script and depth < MAX_DEPTH:
+            out.extend(commands(script, depth + 1, env))
 
     if depth < MAX_DEPTH:
-        for inner in quoted_substitutions(strip_heredocs(cmd)):
-            out.extend(commands(inner, depth + 1))
+        for inner in substitutions(strip_heredocs(cmd)):
+            out.extend(commands(inner, depth + 1, exported))
     return out
 
 
