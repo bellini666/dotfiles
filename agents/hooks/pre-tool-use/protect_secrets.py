@@ -3,20 +3,23 @@
 Accident guard, not a security boundary: it stops the agent from casually reading or copying secret files.
 The nono sandbox is the boundary, so exfiltration and indirect readers (xargs, find -exec) are not covered.
 
-It covers .env files, private keys, cloud and registry credentials, secrets files, and bare environment dumps.
+It covers what nono leaves readable: .env files, private keys and secrets files inside projects, and bare
+environment dumps. nono denies the credentials in the home directory. A file that matches git's HEAD can be read.
 
 Blocked calls are logged to ~/.claude/hooks-logs/.
 """
 
 import re
+import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from hooks import HookInput, log, run
-from shell import commands, git
+from shell import commands, git, tokenize
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,22 +58,14 @@ ALLOWLIST = [
     re.compile(r"example\.env$", re.IGNORECASE),
 ]
 
-# Committed dev defaults and k8s manifests holding ARNs or SOPS values, never plaintext.
-NON_SECRET_PATH = re.compile(
-    r"(?<![\w./{},*~-])[~.]?/?(?:[\w-][\w.-]*/)*(?:config/(?:k8s/(?:[\w-][\w.-]*/)*secrets\.ya?ml|local/local\.env)|resources/[\w-]+/local\.env)(?=$|[\s\"'|;&)])"
-)
-# Only reading these paths is safe. Copying or deleting them stays blocked.
+# What a committed file is exempt from. Copying, overwriting or deleting it stays blocked.
 READ_VERBS = {"cat", "source"}
+READ_TOOLS = {"Read", "Grep", "Edit"}
 
 SENSITIVE_FILES = [
     FileRule("env-file", re.compile(r"(?:^|/)\.env(?:\.[^/]*)?$"), ".env file contains secrets"),
     FileRule("envrc", re.compile(r"(?:^|/)\.envrc$"), ".envrc (direnv) contains secrets"),
-    FileRule("ssh-private-key", re.compile(r"(?:^|/)\.ssh/id_[^/]+$"), "SSH private key"),
-    FileRule("ssh-private-key-2", re.compile(r"(?:^|/)(id_rsa|id_ed25519|id_ecdsa|id_dsa)$"), "SSH private key"),
-    FileRule("ssh-authorized", re.compile(r"(?:^|/)\.ssh/authorized_keys$"), "SSH authorized_keys"),
-    FileRule("aws-credentials", re.compile(r"(?:^|/)\.aws/credentials$"), "AWS credentials file"),
-    FileRule("aws-config", re.compile(r"(?:^|/)\.aws/config$"), "AWS config may contain secrets"),
-    FileRule("kube-config", re.compile(r"(?:^|/)\.kube/config$"), "Kubernetes config contains credentials"),
+    FileRule("ssh-private-key", re.compile(r"(?:^|/)(id_rsa|id_ed25519|id_ecdsa|id_dsa)$"), "SSH private key"),
     FileRule("pem-key", re.compile(r"\.pem$", re.IGNORECASE), "PEM key file"),
     FileRule("key-file", re.compile(r"\.key$", re.IGNORECASE), "Key file"),
     FileRule("p12-key", re.compile(r"\.(p12|pfx)$", re.IGNORECASE), "PKCS12 key file"),
@@ -81,24 +76,9 @@ SENSITIVE_FILES = [
         "Secrets configuration file",
     ),
     FileRule("service-account", re.compile(r"service[_-]?account.*\.json$", re.IGNORECASE), "GCP service account key"),
-    FileRule(
-        "gcloud-creds",
-        re.compile(r"(?:^|/)\.config/gcloud/.*(credentials|tokens)", re.IGNORECASE),
-        "GCloud credentials",
-    ),
-    FileRule(
-        "azure-creds", re.compile(r"(?:^|/)\.azure/(credentials|accessTokens)", re.IGNORECASE), "Azure credentials"
-    ),
-    FileRule("docker-config", re.compile(r"(?:^|/)\.docker/config\.json$"), "Docker config may contain registry auth"),
-    FileRule("netrc", re.compile(r"(?:^|/)\.netrc$"), ".netrc contains credentials"),
     FileRule("npmrc", re.compile(r"(?:^|/)\.npmrc$"), ".npmrc may contain auth tokens"),
-    FileRule("pypirc", re.compile(r"(?:^|/)\.pypirc$"), ".pypirc contains PyPI credentials"),
-    FileRule("gem-creds", re.compile(r"(?:^|/)\.gem/credentials$"), "RubyGems credentials"),
-    FileRule("vault-token", re.compile(r"(?:^|/)(\.vault-token|vault-token)$"), "Vault token file"),
     FileRule("keystore", re.compile(r"\.(keystore|jks)$", re.IGNORECASE), "Java keystore"),
     FileRule("htpasswd", re.compile(r"(?:^|/)\.?htpasswd$"), "htpasswd contains hashed passwords"),
-    FileRule("pgpass", re.compile(r"(?:^|/)\.pgpass$"), "PostgreSQL password file"),
-    FileRule("my-cnf", re.compile(r"(?:^|/)\.my\.cnf$"), "MySQL config may contain password"),
 ]
 
 SENSITIVE_GLOBS = [
@@ -112,12 +92,10 @@ SENSITIVE_GLOBS = [
 
 ENV_FILE = re.compile(r"(?:^|/)[\w.*-]*\.env(?:[.*][\w.*-]*)?$", re.IGNORECASE)
 SSH_KEY = re.compile(
-    r"(?:^|/)\.ssh/id_(?![^/]*\.pub$)[^/]+$|(?:^|/)id_(?:rsa|ed25519|ecdsa|dsa)$|\.key$|(?:^|/)authorized_keys$",
+    r"(?:^|/)id_(?:rsa|ed25519|ecdsa|dsa)$|\.key$",
     re.IGNORECASE,
 )
-AWS_CREDENTIALS = re.compile(r"\.aws/credentials$", re.IGNORECASE)
 SECRETS_NAME = re.compile(r"(?:credentials?|secrets?)\.(?:json|ya?ml|toml)", re.IGNORECASE)
-NETRC = re.compile(r"(?:^|/)\.netrc$")
 PROC_ENVIRON = re.compile(r"/proc/[^/]*/environ")
 SED_IN_PLACE = re.compile(r"-[a-zA-Z]*i|--in-place")
 PATTERN_FLAG = re.compile(r"-e|--regexp|--expression")
@@ -134,11 +112,9 @@ def is_allowlisted(file_path: str) -> bool:
 KINDS = [
     Kind("env", ".env file", lambda p: bool(ENV_FILE.search(p)) and not is_allowlisted(p)),
     Kind("ssh-key", "private key", lambda p: bool(SSH_KEY.search(p))),
-    Kind("aws-creds", "AWS credentials", lambda p: bool(AWS_CREDENTIALS.search(p))),
     Kind("secrets-file", "secrets file", lambda p: bool(SECRETS_NAME.search(p))),
-    Kind("netrc", ".netrc credentials", lambda p: bool(NETRC.search(p))),
 ]
-KEY_KINDS = KINDS[:3]
+KEY_KINDS = KINDS[:2]
 VERBS = {
     "cat": Verb("Reading", KINDS),
     "source": Verb("Sourcing", KINDS[:1]),
@@ -181,6 +157,8 @@ READERS = {
     "diff",
     "cmp",
 }
+GLOB_FLAG = re.compile(r"-[a-zA-Z]*g|--i?glob|--include")
+DIRECTORY_CHANGES = {"cd", "pushd", "popd"}
 GIT_READ_SUBS = {"show", "cat-file", "diff", "log", "blame"}
 PATTERN_FIRST = {"rg", "grep", "egrep", "fgrep", "ag", "ack", "awk", "gawk", "sed", "jq", "yq"}
 
@@ -201,34 +179,67 @@ def first_match(rules: list[FileRule], subject: str) -> Finding | None:
     return None
 
 
+def join(cwd: Path, path: str) -> Path:
+    try:
+        return cwd / Path(path).expanduser()
+    except RuntimeError:  # `~name` with no such user, which the shell leaves as is
+        return cwd / path
+
+
+def is_committed(file_path: str, cwd: Path | None) -> bool:
+    """Return whether the file's content is what git has in HEAD.
+
+    Without `cwd`, a relative path can't be resolved, so it doesn't count as committed.
+    """
+    path = join(cwd or Path(), file_path)
+    if cwd is None and not path.is_absolute():
+        return False
+
+    # A committed symlink can point at an uncommitted file.
+    path = path.resolve()
+    try:
+        head = subprocess.run(
+            ["git", "-C", str(path.parent), "cat-file", "blob", f"HEAD:./{path.name}"],
+            capture_output=True,
+            check=True,
+            timeout=2,
+        )
+        return path.read_bytes() == head.stdout
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def check_file_path(file_path: str) -> Finding | None:
-    if not file_path or is_allowlisted(file_path) or not NON_SECRET_PATH.sub("", file_path):
+    if not file_path or is_allowlisted(file_path):
         return None
     return first_match(SENSITIVE_FILES, file_path)
 
 
-def find_kind(args: list[str], kinds: list[Kind], *, skip_non_secret: bool) -> Kind | None:
-    for arg in args:
-        # A token can carry a path in several forms: `<.env`, `--file=.env`, `{.env,a}`, `HEAD:.env`.
-        bare = REDIRECT_PREFIX.sub("", arg)
-        for candidate in filter(None, [bare, *PATH_SEPARATORS.split(bare)]):
-            if skip_non_secret and not NON_SECRET_PATH.sub("", candidate):
-                continue
-            kind = next((k for k in kinds if k.test(candidate)), None)
-            if kind:
-                return kind
-    return None
+def check_bash_command(cmd: str, cwd: Path | None) -> Finding | None:
+    found = commands(cmd)
+    base = cwd
+    changes = sum(c.words[0] in DIRECTORY_CHANGES for c in found)
+    if changes:
+        # Only a leading `cd dir` surely applies to the rest: others can sit in a subshell or a skipped branch.
+        base = None
+        if cwd and changes == 1 and cmd.lstrip().startswith("cd "):
+            match tokenize(cmd)[0]:
+                case ([_, target, *_], "&&" | ";" | "\n") if not target.startswith("-"):
+                    base = join(cwd, target)
+                case _:
+                    pass
 
-
-def check_bash_command(cmd: str) -> Finding | None:
-
-    for c in commands(cmd):
+    for c in found:
         name, args = c.words[0], c.words[1:]
         operands = [a for a in args if not a.startswith("-")]
         verb = None
         targets = args
 
-        if name in READERS and not (name == "sed" and any(SED_IN_PLACE.match(a) for a in args)):
+        if (
+            name in READERS
+            and not (name == "sed" and any(SED_IN_PLACE.match(a) for a in args))
+            and not (name == "rg" and "--files" in args)
+        ):
             verb = "cat"
             if name in PATTERN_FIRST:
                 pattern = next((i for i, a in enumerate(args) if PATTERN_FLAG.fullmatch(a)), None)
@@ -242,7 +253,7 @@ def check_bash_command(cmd: str) -> Finding | None:
             verb = "source"
         elif name == "git" and git(c.words)[0] in GIT_READ_SUBS:
             verb = "cat"
-            targets = git(c.words)[1]
+            targets = [a for a in git(c.words)[1] if not a.startswith("HEAD:")]
         elif name in {"cp", "mv"}:
             verb = name
             targets = operands[:-1]
@@ -253,9 +264,16 @@ def check_bash_command(cmd: str) -> Finding | None:
             targets = [name, *args]
 
         if verb:
-            kind = find_kind(targets, VERBS[verb].kinds, skip_non_secret=verb in READ_VERBS)
-            if kind:
-                return Finding(f"{verb}-{kind.id}", f"{VERBS[verb].label} {kind.label}")
+            # git can print other revisions of a file, and a glob matches files in any directory.
+            globs = {value for flag, value in pairwise(args) if GLOB_FLAG.fullmatch(flag)}
+            for target in targets:
+                # A token can carry a path in several forms: `<.env`, `--file=.env`, `{.env,a}`, `HEAD:.env`.
+                bare = REDIRECT_PREFIX.sub("", target)
+                candidates = filter(None, [bare, *PATH_SEPARATORS.split(bare)])
+                kind = next((k for path in candidates for k in VERBS[verb].kinds if k.test(path)), None)
+                exempt = verb in READ_VERBS and name != "git" and target not in globs
+                if kind and not (exempt and is_committed(bare, base)):
+                    return Finding(f"{verb}-{kind.id}", f"{VERBS[verb].label} {kind.label}")
 
         if PROC_ENVIRON.search(name) or any(PROC_ENVIRON.search(a) for a in args):
             return Finding("proc-environ", "Reading process environment")
@@ -276,15 +294,19 @@ def handle(data: HookInput) -> str | None:
         return None
 
     arguments = data.get("tool_input", {})
+    cwd = Path(data["cwd"]) if bool(data.get("cwd")) else None
     if tool_name == "apply_patch":
         paths = [m[1].strip() for m in PATCH_FILE.finditer(arguments.get("command", ""))]
         finding = next(filter(None, map(check_file_path, paths)), None)
-    elif tool_name == "Grep":
-        finding = check_file_path(arguments.get("path", "")) or first_match(SENSITIVE_GLOBS, arguments.get("glob", ""))
     elif tool_name == "Bash":
-        finding = check_bash_command(arguments.get("command", ""))
+        finding = check_bash_command(arguments.get("command", ""), cwd)
     else:
-        finding = check_file_path(arguments.get("file_path", ""))
+        file_path = arguments.get("path" if tool_name == "Grep" else "file_path", "")
+        finding = check_file_path(file_path)
+        if finding and tool_name in READ_TOOLS and is_committed(file_path, cwd):
+            finding = None
+        if finding is None and tool_name == "Grep":
+            finding = first_match(SENSITIVE_GLOBS, arguments.get("glob", ""))
     if finding is None:
         return None
 
