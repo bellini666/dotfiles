@@ -1,6 +1,7 @@
 ---
 name: reviewer
 description: Read-only code reviewer and finding verifier with a minimal starting context. Spawned by the selfreview and review-plan skills.
+model: opus
 tools: Read, Grep, Glob, Bash
 omitClaudeMd: true
 ---

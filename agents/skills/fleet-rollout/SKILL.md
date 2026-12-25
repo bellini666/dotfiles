@@ -12,10 +12,16 @@ Act as the orchestrator. Subagents implement; you track.
 
 Find the targets among the clones on disk, under the workspace directory the user names (default: the parent of the current repo). Confirm each clone with `git -C <dir> remote get-url origin` and use one clone per repo.
 
-Report one table, then stop for approval:
+Run once, yourself, the command every worker will depend on, such as resolving from the private package registry. If it fails, get it fixed before spawning anyone: one expired login stops every worker.
 
-| Repo | Affected | Files:lines | Risk | PRs |
-| ---- | -------- | ----------- | ---- | --- |
+Report one table and the PR text, then stop for approval:
+
+| Repo | Affected | Files:lines | Clone state | Risk | PRs |
+| ---- | -------- | ----------- | ----------- | ---- | --- |
+
+Clone state is the current branch and whether the tree has uncommitted changes. A worker stops on a dirty tree, so ask what to do with those.
+
+The PR text is one title and description for the whole rollout, already run through `humanizer`, and whether the PRs open as draft or ready. Default to draft.
 
 Repos outside what the user named go in a separate "proposed" list. A library change gets its own PR: consumer changes can proceed in parallel with CI failing until the release, and dependency bumps follow the release. If `CLAUDE.md` or `AGENTS.md` describes cross-repo rules, they win.
 
@@ -30,7 +36,7 @@ Update it as each subagent reports, so the rollout can resume if the session die
 
 ## 3. Rollout
 
-Spawn `repo-worker` subagents, one repo each. Each prompt carries the repo path, the exact change, and anything the audit found. The agent definition holds the rest.
+Spawn `repo-worker` subagents, one repo each. Each prompt carries the repo path, the exact change, the approved PR title and description, draft or ready, the link of the PR to update if one exists, and anything the audit found. The agent definition holds the rest.
 
 Run at most 4 at a time, because more concurrent git and forge processes exhaust the laptop's RAM. Fill the slots as subagents finish, until all are done.
 
