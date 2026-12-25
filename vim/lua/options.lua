@@ -15,6 +15,8 @@ vim.o.number = true
 vim.o.cursorline = false
 vim.o.signcolumn = "number"
 vim.o.laststatus = 3
+vim.o.cmdheight = 0
+vim.o.winborder = "rounded"
 vim.o.list = true
 vim.opt.listchars = {
   tab = "»·",
@@ -43,7 +45,8 @@ vim.o.showmatch = true
 vim.opt.matchpairs:append("<:>")
 vim.opt.formatoptions:append("1o")
 vim.opt.whichwrap:append("<,>,[,],~")
-vim.opt.shortmess:append("a")
+vim.opt.shortmess:append("aWu")
+vim.o.report = 9999
 vim.o.completeopt = "menu,menuone,noselect,popup"
 vim.opt.fillchars = {
   foldopen = "",

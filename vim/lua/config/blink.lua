@@ -1,18 +1,15 @@
 local blink = require("blink.cmp")
 
-local function trigger_copilot()
-  if require("copilot.suggestion").is_visible() then
-    require("copilot.suggestion").accept()
-    return true
-  end
+local function accept_inline_completion()
+  return vim.lsp.inline_completion.get()
 end
 
 blink.setup({
   keymap = {
     preset = "enter",
     ["<C-CR>"] = { "accept", "fallback" },
-    ["<Tab>"] = { "snippet_forward", "select_next", trigger_copilot, "fallback" },
-    ["<S-Tab>"] = { "snippet_backward", "select_prev", trigger_copilot, "fallback" },
+    ["<Tab>"] = { "snippet_forward", "select_next", accept_inline_completion, "fallback" },
+    ["<S-Tab>"] = { "snippet_backward", "select_prev", accept_inline_completion, "fallback" },
   },
   appearance = {
     nerd_font_variant = "mono",
@@ -48,23 +45,4 @@ blink.setup({
       end,
     },
   },
-})
-
-local augroup = vim.api.nvim_create_augroup("_blink_augroup_", { clear = true })
-
-vim.api.nvim_create_autocmd("User", {
-  pattern = "BlinkCmpMenuOpen",
-  group = augroup,
-  callback = function()
-    require("copilot.suggestion").dismiss()
-    vim.b.copilot_suggestion_hidden = true
-  end,
-})
-
-vim.api.nvim_create_autocmd("User", {
-  pattern = "BlinkCmpMenuClose",
-  group = augroup,
-  callback = function()
-    vim.b.copilot_suggestion_hidden = false
-  end,
 })

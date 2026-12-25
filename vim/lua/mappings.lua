@@ -291,15 +291,6 @@ wk.add({
 })
 
 M.setup_lsp = function(ev)
-  local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
-
-  if client.server_capabilities.completionProvider then
-    vim.bo[ev.buf].omnifunc = "v:lua.vim.lsp.omnifunc"
-  end
-  if client.server_capabilities.definitionProvider then
-    vim.bo[ev.buf].tagfunc = "v:lua.vim.lsp.tagfunc"
-  end
-
   local jump = { tagstack = true, reuse_win = false }
 
   -- lsp mappings
@@ -362,14 +353,6 @@ M.setup_lsp = function(ev)
     { "K", vim.lsp.buf.hover, buffer = ev.buf, desc = "LSP hover", group = "LSP Actions" },
     {
       group = "LSP Navigation",
-      {
-        "<C-LeftMouse>",
-        function()
-          Snacks.picker.lsp_definitions({ auto_confirm = true, jump = jump })
-        end,
-        buffer = ev.buf,
-        desc = "LSP hover",
-      },
       {
         "gd",
         function()

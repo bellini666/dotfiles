@@ -2,6 +2,7 @@ require("lualine").setup({
   options = {
     theme = "kanagawa",
     globalstatus = true,
+    always_show_tabline = false,
     component_separators = { left = "｜", right = "｜" },
   },
   sections = {
@@ -30,7 +31,19 @@ require("lualine").setup({
       "encoding",
       "fileformat",
       "filetype",
+      "searchcount",
       "progress",
+    },
+  },
+  tabline = {
+    lualine_a = {
+      {
+        "tabs",
+        mode = 2, -- tab number and name
+        max_length = function()
+          return vim.o.columns
+        end,
+      },
     },
   },
   extensions = {

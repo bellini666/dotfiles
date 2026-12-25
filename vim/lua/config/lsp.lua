@@ -5,14 +5,12 @@ local excluded_paths = {
   "lib/python%d.%d+/site-packages/",
 }
 local lsp_disable_format = {
-  basedpyright = true,
   html = true,
   jsonls = os.getenv("DISABLE_JSONLS_FMT") == "1",
   lua_ls = true,
   pyright = true,
-  sumneko_lua = true,
-  taplo = os.getenv("DISABLE_TAPLO_FMT") == "1",
-  tsserver = true,
+  tombi = os.getenv("DISABLE_TOMBI_FMT") == "1",
+  tsc = true,
 }
 
 vim.diagnostic.config({
@@ -51,7 +49,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     local bufnr = args.buf
 
     if client.name == "ruff" then
-      -- favor pyright over ruff
+      -- favor the type checker over ruff
       client.server_capabilities.hoverProvider = false
     end
 
@@ -75,26 +73,19 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
-local _util_open_floating_preview = vim.lsp.util.open_floating_preview
-local function _my_open_floating_preview(contents, syntax, opts, ...)
-  opts = opts or {}
-  opts.border = opts.border or "rounded"
-  return _util_open_floating_preview(contents, syntax, opts, ...)
-end
-vim.lsp.util.open_floating_preview = _my_open_floating_preview
-
--- Shared capabilities for every LSP server (configs live in `lsp/<name>.lua`).
+-- Shared capabilities for every LSP server (configs live in `after/lsp/<name>.lua`).
 vim.lsp.config("*", {
   capabilities = require("blink.cmp").get_lsp_capabilities({}, true),
 })
 
 vim.lsp.codelens.enable(true)
+vim.lsp.inline_completion.enable(true)
 
 local servers = {
   "autotools_ls", -- https://github.com/Freed-Wu/autotools-language-server
   "astro", -- https://github.com/withastro/language-tools/tree/main/packages/language-server
   "djls", -- https://github.com/joshuadavidthomas/django-language-server
-  "ts_ls", -- https://github.com/theia-ide/typescript-language-server
+  "tsc", -- https://github.com/microsoft/typescript
   "biome", -- https://github.com/biomejs/biome
   "graphql", -- https://github.com/graphql/graphiql/tree/main/packages/graphql-language-service-cli
   "eslint", -- https://github.com/hrsh7th/vscode-langservers-extracted
@@ -105,7 +96,8 @@ local servers = {
   "dockerls", -- https://github.com/rcjsuen/dockerfile-language-server-nodejs
   "terraformls", -- https://github.com/hashicorp/terraform-ls
   "gh_actions_ls", -- https://github.com/lttb/gh-actions-language-server
-  "taplo", -- https://taplo.tamasfe.dev/cli/usage/language-server.html
+  "tombi", -- https://github.com/tombi-toml/tombi
+  "copilot", -- https://github.com/github/copilot-language-server-release
   "stylua3p_ls", -- https://github.com/antonk52/lua-3p-language-servers
   "marksman", -- https://github.com/artempyanykh/marksman
   "pytest_language_server", -- https://github.com/bellini666/pytest-language-server
@@ -115,7 +107,7 @@ local servers = {
   "yamlls", -- https://github.com/redhat-developer/yaml-language-server
   "jsonls", -- https://github.com/hrsh7th/vscode-langservers-extracted
   "lua_ls", -- https://github.com/LuaLS/lua-language-server
-  os.getenv("PYTHON_LSP") or "pyright", -- pyright|basedpyright|ty|pyrefly|pylsp
+  os.getenv("PYTHON_LSP") or "ty", -- ty|pyright|pyrefly
 }
 
 for _, name in ipairs(servers) do

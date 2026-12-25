@@ -51,70 +51,69 @@ _.path = [
 
 [tools]
 # tools
-arbitre = 'latest'
-argocd = 'latest'
-ast-grep = 'latest'
-aws-cli = 'latest'
-aws-sso = 'latest'
-bat = 'latest'
-biome = 'latest'
-cloudflared = 'latest'
-cmake = 'latest'
-cosign = 'latest'
-docker-compose = { version = 'latest', os = ['linux'] }
-doctl = 'latest'
-dprint = 'latest'
-duf = 'latest'
-eza = 'latest'
-fd = 'latest'
-fzf = 'latest'
-gitleaks = 'latest'
-glab = 'latest'
-helm = 'latest'
-jj = 'latest'
-jq = 'latest'
-k9s = 'latest'
-kubectl = 'latest'
-kubectx = 'latest'
-kubens = 'latest'
-kubeseal = 'latest'
-kustomize = 'latest'
-lazygit = 'latest'
-lua-language-server = 'latest'
-marksman = 'latest'
-mr-boxington = 'latest'
-neovim = 'nightly'
-nono = 'latest'
-ollama = 'latest'
-pdm = 'latest'
-pnpm = 'latest'
-poetry = 'latest'
-prek = 'latest'
-ripgrep = 'latest'
-ruff = 'latest'
-rust-analyzer = 'latest'
-sd = 'latest'
-shellcheck = 'latest'
-shfmt = 'latest'
-starship = 'latest'
-stylua = 'latest'
-taplo = 'latest'
-task = 'latest'
-terraform = 'latest'
-terraform-ls = 'latest'
-tilt = 'latest'
-tree-sitter = 'latest'
-usage = 'latest'
-uv = 'latest'
-yamlfmt = 'latest'
-yamllint = 'latest'
-yazi = 'latest'
-yq = 'latest'
+arbitre = "latest"
+argocd = "latest"
+ast-grep = "latest"
+aws-cli = "latest"
+aws-sso = "latest"
+bat = "latest"
+biome = "latest"
+cloudflared = "latest"
+cmake = "latest"
+cosign = "latest"
+docker-compose = { version = "latest", os = ["linux"] }
+doctl = "latest"
+dprint = "latest"
+duf = "latest"
+eza = "latest"
+fd = "latest"
+fzf = "latest"
+gitleaks = "latest"
+glab = "latest"
+helm = "latest"
+jj = "latest"
+jq = "latest"
+k9s = "latest"
+kubectl = "latest"
+kubectx = "latest"
+kubens = "latest"
+kubeseal = "latest"
+kustomize = "latest"
+lazygit = "latest"
+lua-language-server = "latest"
+marksman = "latest"
+mr-boxington = "latest"
+neovim = "latest"
+nono = "latest"
+ollama = "latest"
+pdm = "latest"
+pnpm = "latest"
+poetry = "latest"
+prek = "latest"
+ripgrep = "latest"
+ruff = "latest"
+rust-analyzer = "latest"
+sd = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+starship = "latest"
+stylua = "latest"
+task = "latest"
+terraform = "latest"
+terraform-ls = "latest"
+tilt = "latest"
+tombi = "latest"
+tree-sitter = "latest"
+usage = "latest"
+uv = "latest"
+yamlfmt = "latest"
+yamllint = "latest"
+yazi = "latest"
+yq = "latest"
 
 # npm tools
 "npm:@astrojs/language-server" = "latest"
 "npm:@github/copilot" = "latest"
-"npm:@github/copilot-language-server" = "latest"
 "npm:@mermaid-js/mermaid-cli" = "latest"
 "npm:bash-language-server" = "latest"
 "npm:cloc" = "latest"
@@ -130,14 +129,12 @@ yq = 'latest'
 "npm:pyright" = "latest"
 "npm:stylelint" = "latest"
 "npm:typescript" = "latest"
-"npm:typescript-language-server" = "latest"
 "npm:vim-language-server" = "latest"
 "npm:vscode-langservers-extracted" = "latest"
 "npm:yaml-language-server" = "latest"
 
 # pypi tools
 "pypi:autotools-language-server" = "latest"
-"pypi:basedpyright" = "latest"
 "pypi:codespell" = "latest"
 "pypi:datadog" = "latest"
 "pypi:django-language-server" = "latest"
@@ -150,33 +147,33 @@ yq = 'latest'
 "pypi:pyrefly" = "latest"
 "pypi:pytest" = "latest"
 "pypi:pytest-language-server" = "latest"
-"pypi:python-lsp-server" = { version = "latest", extras = "all" }
 "pypi:tox" = "latest"
 "pypi:ty" = "latest"
 
 # go tools
-"go:golang.org/x/tools/gopls" = 'latest'
+"go:golang.org/x/tools/gopls" = "latest"
 
 # rust tools
-"cargo:tuicr" = 'latest'
+"cargo:tuicr" = "latest"
 
 # github-release tools
-"github:Ataraxy-Labs/sem" = 'latest'
-"github:DataDog/pup" = 'latest'
-"github:Haleclipse/CCometixLine" = 'latest'
-"github:googleworkspace/cli" = 'latest'
-"github:runkids/skillshare" = 'latest'
+"github:Ataraxy-Labs/sem" = "latest"
+"github:DataDog/pup" = "latest"
+"github:Haleclipse/CCometixLine" = "latest"
+"github:github/copilot-language-server-release" = "latest"
+"github:googleworkspace/cli" = "latest"
+"github:runkids/skillshare" = "latest"
 
 # runtimes
-bun = 'latest'
-deno = 'latest'
-go = 'latest'
-node = 'latest'
-python = 'latest'
+bun = "latest"
+deno = "latest"
+go = "latest"
+node = "latest"
+python = "latest"
 rust = { version = "latest", mr_boxington = true }
 
 [tasks."docker:stop-all"]
-description = 'Docker stop all containers'
+description = "Docker stop all containers"
 run = """
 if [ -z "$(docker ps -q)" ]; then
   echo "No running containers"
@@ -187,7 +184,7 @@ fi
 """
 
 [tasks."docker:prune"]
-description = 'Docker prune'
+description = "Docker prune"
 depends = ["docker:stop-all"]
 run = """
 docker system prune -f
@@ -198,7 +195,7 @@ docker buildx prune -a -f
 
 [tasks."docker:prune-all"]
 depends = ["docker:prune"]
-description = 'Docker prune all'
+description = "Docker prune all"
 run = """
 docker volume prune -a -f
 """

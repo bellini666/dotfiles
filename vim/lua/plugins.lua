@@ -40,7 +40,7 @@ return {
         local filepath = vim.api.nvim_buf_get_name(tonumber(bufnr) or 0)
         local filename = vim.fn.fnamemodify(filepath, ":t")
         return string.match(filename, ".*mise.*%.toml$") ~= nil
-      end, { force = true, all = false })
+      end, { force = true })
     end,
     config = function()
       require("config.treesitter")
@@ -145,6 +145,10 @@ return {
       "nvim-treesitter/nvim-treesitter",
     },
     config = function()
+      -- otter still calls the names deprecated in Neovim 0.13
+      vim.uri_from_bufnr = vim.uri.from_buf
+      vim.uri_to_bufnr = vim.uri.to_buf
+
       vim.api.nvim_create_autocmd({ "FileType" }, {
         pattern = { "toml", "markdown" },
         group = vim.api.nvim_create_augroup("EmbedTomlMd", {}),
@@ -178,27 +182,6 @@ return {
       require("config.blink")
     end,
   },
-  {
-    "zbirenbaum/copilot.lua",
-    build = ":Copilot auth",
-    event = "VeryLazy",
-    opts = {
-      suggestion = { enabled = true, auto_trigger = true },
-      panel = { enabled = false },
-      filetypes = {
-        ["*"] = true,
-      },
-      logger = {
-        log_to_file = true,
-        file = vim.fn.stdpath("log") .. "/copilot-lua.log",
-        file_log_level = vim.log.levels.WARN,
-        print_log = false,
-        print_log_level = vim.log.levels.WARN,
-        trace_lsp = "off", -- "off" | "messages" | "verbose"
-        trace_lsp_progress = false,
-      },
-    },
-  },
 
   -- Testing
   {
@@ -216,44 +199,6 @@ return {
   },
 
   -- UI
-  {
-    "folke/noice.nvim",
-    event = "VeryLazy",
-    opts = {
-      lsp = {
-        progress = {
-          enabled = false,
-        },
-        signature = {
-          enabled = false,
-        },
-        hover = {
-          enabled = false,
-        },
-      },
-      presets = {
-        bottom_search = true,
-        command_palette = true,
-        long_message_to_split = true,
-        inc_rename = false,
-        lsp_doc_border = true,
-      },
-      routes = {
-        { filter = { event = "msg_show", find = "written" } },
-        { filter = { event = "msg_show", find = "yanked" } },
-        { filter = { event = "msg_show", find = "%d+L, %d+B" } },
-        { filter = { event = "msg_show", find = "; after #%d+" } },
-        { filter = { event = "msg_show", find = "; before #%d+" } },
-        { filter = { event = "msg_show", find = "%d fewer lines" } },
-        { filter = { event = "msg_show", find = "%d more lines" } },
-        { filter = { event = "msg_show", find = "<ed" } },
-        { filter = { event = "msg_show", find = ">ed" } },
-      },
-    },
-    dependencies = {
-      "MunifTanjim/nui.nvim",
-    },
-  },
   {
     "nvim-lualine/lualine.nvim",
     dependencies = {
@@ -274,35 +219,6 @@ return {
   },
   {
     "xiyaowong/virtcolumn.nvim",
-  },
-  {
-    "akinsho/bufferline.nvim",
-    dependencies = {
-      "nvim-tree/nvim-web-devicons",
-    },
-    opts = {
-      options = {
-        mode = "tabs",
-        diagnostics = "nvim_lsp",
-        color_icons = true,
-        show_close_icon = false,
-        always_show_bufferline = false,
-        offsets = {
-          {
-            filetype = "neo-tree",
-            text = "File Explorer",
-            separator = true,
-            padding = 1,
-          },
-          {
-            filetype = "neotest-summary",
-            text = "Tests",
-            separator = true,
-            padding = 1,
-          },
-        },
-      },
-    },
   },
   {
     "sindrets/winshift.nvim",
@@ -416,19 +332,6 @@ return {
       },
     },
   },
-  {
-    "ethanholz/nvim-lastplace",
-    opts = {
-      lastplace_ignore_buftype = { "quickfix", "nofile", "help", "Trouble" },
-      lastplace_ignore_filetype = {
-        "gitcommit",
-        "gitrebase",
-        "neo-tree",
-        "neotest-summary",
-      },
-    },
-  },
-
   {
     "MagicDuck/grug-far.nvim",
     keys = { "<leader>rr" },

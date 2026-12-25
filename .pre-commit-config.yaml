@@ -82,12 +82,12 @@ repos:
           - yaml
         entry: biome format --write --files-ignore-unknown=true --no-errors-on-unmatched
         exclude: ^agents/skills/\.metadata\.json$
-      - id: taplo
-        name: taplo
+      - id: tombi
+        name: tombi
         language: system
         types:
           - toml
-        entry: taplo fmt
+        entry: tombi format
       - id: dprint
         name: dprint
         language: system

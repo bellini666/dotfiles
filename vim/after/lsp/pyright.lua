@@ -32,7 +32,7 @@ return {
     -- See:
     -- - https://github.com/neovim/neovim/issues/34731
     -- - https://github.com/microsoft/pyright/issues/10671
-    [vim.lsp.protocol.Methods.textDocument_rename] = function(err, result, ctx)
+    ["textDocument/rename"] = function(err, result, ctx)
       if err then
         vim.notify("Pyright rename failed: " .. err.message, vim.log.levels.ERROR)
         return

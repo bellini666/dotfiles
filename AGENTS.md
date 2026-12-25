@@ -64,4 +64,4 @@ nono drops grants for paths that do not exist at startup, so `bin/safe` creates 
 
 ## Neovim
 
-`vim/` is `~/.config/nvim`, running Neovim nightly with lazy.nvim. Plugins are declared in `lua/plugins.lua`, with longer setups in `lua/config/`. Per-server LSP settings are in `lsp/`. `cmds` and `mappings` load on lazy.nvim's `VeryLazy` event.
+`vim/` is `~/.config/nvim`, running the latest stable Neovim with lazy.nvim. Plugins are declared in `lua/plugins.lua`, with longer setups in `lua/config/`. Per-server LSP settings are in `after/lsp/`, so they override nvim-lspconfig. `cmds` and `mappings` load on lazy.nvim's `VeryLazy` event.

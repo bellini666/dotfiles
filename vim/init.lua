@@ -1,10 +1,6 @@
 -- Enable byte-compiled Lua module caching for faster startup
 vim.loader.enable()
 
--- Disable deprecation warnings for now
----@diagnostic disable-next-line: duplicate-set-field
-vim.deprecate = function() end
-
 vim.g.loaded_node_provider = 0
 vim.g.loaded_perl_provider = 0
 vim.g.loaded_python3_provider = 0
@@ -22,5 +18,6 @@ vim.api.nvim_create_autocmd("User", {
 })
 
 require("options")
+require("vim._core.ui2").enable({ msg = { targets = "msg" } })
 require("autocmds")
 require("bootstrap").setup()

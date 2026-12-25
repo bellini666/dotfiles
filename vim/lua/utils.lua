@@ -107,6 +107,7 @@ M.find_python = function()
       local venv_dir = vim.fs.find(".venv", {
         upward = true,
         type = "directory",
+        follow = true,
         path = vim.fs.dirname(vim.api.nvim_buf_get_name(0)),
       })
 
