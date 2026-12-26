@@ -93,6 +93,8 @@ end
 
 rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
 
+rex.bind("cmd+l", "pane.view_activity")
+
 -- neovim uses those
 rex.unbind("alt+left")
 rex.unbind("alt+right")
