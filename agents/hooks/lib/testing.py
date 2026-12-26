@@ -21,7 +21,7 @@ class Case:
     cwd: str = HOOKS_DIR
 
 
-def run_cases(hook: str, cases: list[Case]) -> None:
+def run_cases(hook: str, cases: list[Case], home: str | None = None) -> None:
     events = json.loads(
         subprocess.run(
             [
@@ -38,7 +38,7 @@ def run_cases(hook: str, cases: list[Case]) -> None:
     group = next(g for g in events["PreToolUse"] if any(f"/{hook}.py" in h["command"] for h in g["hooks"]))
     command = next(h["command"] for h in group["hooks"] if f"/{hook}.py" in h["command"])
     command = command.replace("$HOME/.dotfiles/agents", str(AGENTS_DIR))
-    env = {**os.environ, "HOME": tempfile.mkdtemp(prefix="hooks-home-")}
+    env = {**os.environ, "HOME": home or tempfile.mkdtemp(prefix="hooks-home-")}
 
     failures = 0
     for case in cases:

@@ -1,10 +1,22 @@
 """Self-check for block_dangerous_commands.py: run with `python3 -I test_block_dangerous_commands.py`."""
 
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from testing import Case, run_cases
+
+HOME = Path(tempfile.mkdtemp(prefix="hooks-home-"))
+SESSIONS = HOME / f".cache/claude/claude-{os.getuid()}/s"
+SCRATCHPAD = SESSIONS / "123/scratchpad"
+REPO_WORKTREE = HOME / "dev/repo/.claude/worktrees/alerts"
+SCRATCHPAD.mkdir(parents=True)
+REPO_WORKTREE.mkdir(parents=True)
+(SCRATCHPAD / "link1").symlink_to(REPO_WORKTREE)
+# The hook inherits this directory, so a relative path here points inside the scratchpad.
+os.chdir(SCRATCHPAD)
 
 COMMANDS = [
     ("git reset --hard", True),
@@ -111,6 +123,34 @@ COMMANDS = [
     ("git stash clear", True),
     ("git worktree remove --force ../wt", True),
     ("git worktree remove -f ../wt", True),
+    (f"git worktree remove --force {REPO_WORKTREE}", True),
+    ('git worktree remove --force "$W"', True),
+    ("git worktree remove --force", True),
+    ("git worktree remove --force base", True),
+    (f"git worktree remove --force {SCRATCHPAD}", True),
+    (f"git worktree remove --force {SCRATCHPAD}/../../../../../../../dev/repo/.claude/worktrees/alerts", True),
+    (f"git worktree remove --force {SCRATCHPAD}/link1", True),
+    (f"git worktree remove --force {SCRATCHPAD}/link1>/dev/null", True),
+    (f"git worktree remove --force {SCRATCHPAD}/link1>&2", True),
+    (f"git worktree remove --force {SCRATCHPAD}/>/dev/null", True),
+    ("git worktree remove ../wt --force>/dev/null", True),
+    ("git worktree remove -f>/dev/null ../wt", True),
+    ("git reset --hard>/dev/null", True),
+    ("git reset --hard>&2", True),
+    ('git commit -m "">&2 --no-verify', True),
+    ("(2>&1 git reset --hard)", True),
+    ("ls;2>&1 git reset --hard", True),
+    ('bash -c "2>&1 git reset --hard"', True),
+    ("git push --force origin main>push.log", True),
+    (f'git worktree remove --force "{SCRATCHPAD}/$X"', True),
+    (f"git worktree remove --force {SCRATCHPAD}/`cat x`", True),
+    (f"git worktree remove --force {SCRATCHPAD}/*", True),
+    (f"git worktree remove --force {SCRATCHPAD}/bas?", True),
+    (f"git worktree remove --force {SCRATCHPAD}/[ab]", True),
+    (f"git worktree remove --force {SCRATCHPAD}/{{a,b}}", True),
+    (f"git worktree remove --force {SCRATCHPAD}/base {REPO_WORKTREE}", True),
+    (f"git worktree remove --force {SESSIONS}/123/other/base", True),
+    (f"git worktree remove --force {HOME}/.cache/claude/claude-{os.getuid() + 1}/s/123/scratchpad/base", True),
     ("git reflog expire --expire=now --all", True),
     ("git reflog delete HEAD@{1}", True),
     ("git gc --prune=now", True),
@@ -198,6 +238,11 @@ COMMANDS = [
     ("git stash pop", False),
     ("git stash list", False),
     ("git worktree remove ../wt", False),
+    (f"git worktree remove --force {SCRATCHPAD}/base", False),
+    (f"git worktree remove --force {SCRATCHPAD}/base>/dev/null", False),
+    (f"git worktree remove --force {SCRATCHPAD}/base1>&2", False),
+    (f'git -C {HOME}/dev/repo worktree remove -f "{SCRATCHPAD}/base" 2>/dev/null', False),
+    (f"git worktree remove {SCRATCHPAD}/nested/base --force", False),
     ("git reflog", False),
     ("git gc", False),
     ("git config core.hooksPath", False),
@@ -350,4 +395,8 @@ COMMANDS = [
     ('echo "$(echo "a; git reset --hard")"', False),
 ]
 
-run_cases("block_dangerous_commands", [Case("Bash", {"command": command}, blocked) for command, blocked in COMMANDS])
+run_cases(
+    "block_dangerous_commands",
+    [Case("Bash", {"command": command}, blocked) for command, blocked in COMMANDS],
+    home=str(HOME),
+)

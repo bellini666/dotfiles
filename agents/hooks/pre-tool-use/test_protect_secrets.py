@@ -68,6 +68,7 @@ COMMANDS = [
     ("rg --files --hidden -g '*.pem' -g .env", False),
     ("rg --files-with-matches TOKEN .env", True),
     ("cat < .env", True),
+    ("cat<.env", True),
     ("cp .env prod.env", True),
     ("cp .env.example .env", False),
     ("mv .env /tmp/x", True),

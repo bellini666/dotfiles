@@ -6,8 +6,8 @@ It blocks:
 
 - rm or an unfiltered find deletion of the home, current, parent or a system directory, and rm of .git
 - running a download as code, chmod 777 and docker volume deletion
-- git commands that lose work: clean, reset --hard, discarding the tree, dropping stashes, forced worktree removal,
-  pruning history
+- git commands that lose work: clean, reset --hard, discarding the tree, dropping stashes, forced worktree removal
+  outside a session scratchpad, pruning history
 - force pushes to main/master, to every branch or without a named branch, and deleting main/master
 - staging everything and skipping git hooks
 - deleting repos, releases or API resources with gh and glab, and merging past branch protection
@@ -15,6 +15,7 @@ It blocks:
 Commands inside script files and aliases are not seen. Blocked commands are logged to ~/.claude/hooks-logs/.
 """
 
+import os
 import re
 import sys
 from collections.abc import Callable, Collection
@@ -53,6 +54,7 @@ CHECKOUT_FORCE = re.compile(r"--force|-[^-bB]*f.*")
 SWITCH_FORCE = re.compile(r"--force|--discard-changes|-[^-cC]*f.*")
 RESTORE_STAGED = re.compile(r"--staged|-[^-s]*S.*")
 RESTORE_WORKTREE = re.compile(r"--worktree|-[^-s]*W.*")
+SHELL_EXPANSION = re.compile(r"[$`*?\[{]")
 ADD_ALL = re.compile(r"--all|--update|-[a-zA-Z]*[Au][a-zA-Z]*")
 
 FIND_OPTION = re.compile(r"-[EHLPXdsx]+")
@@ -324,7 +326,18 @@ def prune_history(c: Command) -> bool:
 
 def worktree_force(c: Command) -> bool:
     args = git_args(c, "worktree") or []
-    return args[:1] == ["remove"] and any(a == "--force" or SHORT_FORCE.fullmatch(a) for a in args)
+    if args[:1] != ["remove"] or not any(a == "--force" or SHORT_FORCE.fullmatch(a) for a in args):
+        return False
+
+    sessions = (Path.home() / f".cache/claude/claude-{os.getuid()}/s").resolve()
+    inside_scratchpad = re.compile(rf"{re.escape(str(sessions))}/[^/]+/scratchpad/.+", re.DOTALL)
+    paths = operands(args[1:])
+    return not paths or any(
+        not path.startswith("/")
+        or SHELL_EXPANSION.search(path)
+        or not inside_scratchpad.fullmatch(str(Path(path).resolve()))
+        for path in paths
+    )
 
 
 def forge_delete(c: Command) -> bool:
@@ -391,7 +404,10 @@ PATTERNS = [
         lambda c: (git_args(c, "stash") or [])[:1] in (["drop"], ["clear"]),
     ),
     Pattern(
-        "git-worktree-force", "deletes a worktree with its uncommitted work (ask the user to run it)", worktree_force
+        "git-worktree-force",
+        "deletes a worktree with its uncommitted work (ask the user to run it; only a literal absolute path inside a"
+        " session scratchpad is allowed)",
+        worktree_force,
     ),
     Pattern("git-prune-history", "deletes the history that recovers lost commits", prune_history),
     Pattern("git-no-verify", "skipping git hooks (fix the hook failure instead)", no_verify),

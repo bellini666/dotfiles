@@ -42,7 +42,8 @@ MAX_NESTED_QUOTES = 50
 
 HEREDOC = re.compile(r"""(<<-?\s*['"]?(\w+)['"]?[^\n]*\n)[\s\S]*?(\n\s*\2\b)""", re.ASCII)
 LINE_CONTINUATION = re.compile(r"\\\r?\n\s*")
-FD_REDIRECT = re.compile(r"\d*[<>]&\d+")
+FD_REDIRECT = re.compile(r"[<>]&\d+")
+REDIRECT_START = re.compile(r"\d+[<>]*|[<>]+")
 ASSIGNMENT = re.compile(r"\w+=", re.ASCII)
 DIRNAME = re.compile(r"^.*/(?=.)")
 
@@ -102,7 +103,7 @@ def closing_paren(text: str, start: int, nested: int = 0) -> int:
 
 
 def tokenize(cmd: str) -> list[tuple[list[str], str]]:
-    text = FD_REDIRECT.sub(" ", strip_heredocs(LINE_CONTINUATION.sub(" ", cmd)))
+    text = strip_heredocs(LINE_CONTINUATION.sub(" ", cmd))
     segments: list[tuple[list[str], str]] = []
     tokens: list[str] = []
     word = ""
@@ -179,6 +180,16 @@ def tokenize(cmd: str) -> list[tuple[list[str], str]]:
                 i += 1
             end_segment(c + c if double else c)
         else:
+            # A redirect starts a new word even without a space: path>/dev/null.
+            if c in "<>" and not REDIRECT_START.fullmatch(word):
+                end_word()
+            # 2>&1 is dropped, because its & would end the command.
+            duplicate = FD_REDIRECT.match(text, i)
+            if duplicate:
+                word = ""
+                in_word = False
+                i = duplicate.end()
+                continue
             word += c
             in_word = True
         i += 1
