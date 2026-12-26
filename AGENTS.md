@@ -60,7 +60,7 @@ The scripts in `agents/hooks/pre-tool-use/` read the tool call as JSON on stdin 
 
 nono drops grants for paths that do not exist at startup, so `bin/safe` creates some of them first. Environment variables reach a program only if a profile lists them in `allow_vars`. When a profile changes, update the matching assertion in `nono/test.sh`.
 
-`bin/safe` must work on macOS (`nono wrap`) and Linux (`nono run`).
+`bin/safe` must work on macOS (`nono wrap`, `/bin/bash` 3.2) and Linux (`nono run`). It runs outside the sandbox with only the `PATH` entries that `trusted_path` lists, because a project can add ones that agents write to. A new directory for command-line tools needs an entry there, or sandboxed programs may not find them.
 
 ## Neovim
 

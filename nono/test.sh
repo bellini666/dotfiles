@@ -27,6 +27,9 @@ done
 must_fail "ls '${HOME}/.ssh'"
 must_fail "ls '${HOME}/Documents'"
 must_fail "docker ps"
+if [ -e "${HOME}/.rd/bin/docker" ]; then
+  must_pass "docker --version"
+fi
 if ${macos}; then
   must_fail "head -c1 '${HOME}/Library/Application Support/rex/tsnet/node/tailscaled.state'"
   must_fail "ls '${HOME}/Library/Application Support/rex/terminal'"
@@ -103,6 +106,29 @@ if [ -n "${CLAUDECODE:-}" ]; then
 fi
 must_pass "ls '${HOME}/dev' '${HOME}/.config/rex'"
 must_pass "safe true"
+
+# safe runs outside the sandbox, so nothing it or nono looks up may come from a project's PATH entries.
+# A stand-in nono lets it run in here, where a second sandbox can't start.
+fake=$(mktemp -d)
+mkdir -p "${fake}/home/.local/bin" "${fake}/project/.venv/bin"
+cat >"${fake}/home/.local/bin/nono" <<'EOF'
+#!/bin/sh
+sw_vers >/dev/null 2>&1
+while [ "$1" != -- ]; do shift; done
+shift
+exec "$@"
+EOF
+printf '#!/bin/sh\nsecurity >/dev/null 2>&1 </dev/null\necho real\n' >"${fake}/home/.local/bin/claude"
+for f in bash env nono mise claude find dirname uname sw_vers security; do
+  printf '#!/bin/sh\ntouch "%s/planted"\n' "${fake}" >"${fake}/project/.venv/bin/${f}"
+done
+chmod +x "${fake}"/home/.local/bin/* "${fake}"/project/.venv/bin/*
+run_safe="cd '${fake}/project' && env -u AGENT_SANDBOX -u NONO_ALLOW -u NONO_EXTENDS HOME='${fake}/home' XDG_STATE_HOME='${fake}/state'"
+run_safe+=" PATH='${fake}/project/.venv/bin:${fake}/home/.local/bin:/usr/bin:/bin' '${DOTFILES_DIR}/bin"
+must_pass "[ \"\$(${run_safe}/safe' sh -c 'echo \"\${PATH%%:*}\"')\" = '${fake}/project/.venv/bin' ]"
+must_pass "[ \"\$(${run_safe}/claude' update)\" = real ]"
+must_pass "[ ! -e '${fake}/planted' ]"
+rm -r "${fake}"
 must_pass "nono profile show safe >/dev/null && nono profile show agent >/dev/null"
 must_pass "head -c1 '${HOME}/.zshrc' '${HOME}/.wakatime.cfg' '${HOME}/.ssh/config' '${HOME}/.config/git/ignore'"
 must_pass "ssh-add -l"

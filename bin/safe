@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # `safe <program> [args...]` runs a program inside nono. Invoked as claude or codex (the bin/
 # symlinks), it runs that agent with its nolabs-ai pack and the agent profile on top.
 #
@@ -9,6 +9,30 @@
 # Extra grants, comma-separated: NONO_ALLOW (read+write paths), NONO_READ (read-only paths),
 # NONO_ENV_PASS (variable names or globs), NONO_EXTENDS (profile names or .json files).
 set -eo pipefail
+
+# A project can put directories that agents write to on PATH, such as .venv/bin, and all of this script
+# runs outside the sandbox, as does nono until it applies it. So PATH keeps only the directories below,
+# which no profile makes writable, and the sandboxed program gets user_path back. nono also opens the
+# directories on its PATH to the program: a tool directory that is missing here may not work in there.
+user_path=${PATH}
+trusted_path() {
+  local home dir dirs root result=""
+  home=$(cd "${HOME}" && pwd -P)
+  IFS=: read -ra dirs <<<"${user_path}"
+  for dir in "${dirs[@]}"; do
+    dir=$(cd "${dir:-.}" 2>/dev/null && pwd -P) || continue
+    for root in /usr /bin /sbin /System /Applications /opt/homebrew /home/linuxbrew /nix \
+      "${home}/bin" "${home}/.local/bin" "${home}/.local/share/mise" "${home}/.cargo/bin" "${home}/.rd/bin" \
+      "${home}/.dotfiles/bin" "${home}/Library/Application Support/com.superlogical.rex"; do
+      if [[ "${dir}/" == "${root}"/* ]]; then
+        result+="${dir}:"
+        break
+      fi
+    done
+  done
+  echo "${result}/usr/bin:/bin:/usr/sbin:/sbin"
+}
+PATH=$(trusted_path)
 
 self_dir=$(cd "$(dirname "$0")" && pwd -P)
 
@@ -31,7 +55,11 @@ if [[ "${prog}" == */* ]]; then
     real=${prog}
   fi
 else
-  IFS=: read -ra path_dirs <<<"${PATH}"
+  # The admin commands below run these two outside the sandbox.
+  case "${name}" in
+  claude | codex) IFS=: read -ra path_dirs <<<"${PATH}" ;;
+  *) IFS=: read -ra path_dirs <<<"${user_path}" ;;
+  esac
   for dir in "${path_dirs[@]}"; do
     [ "${dir}" -ef "${self_dir}" ] && continue
     if [ -x "${dir}/${prog}" ] && [ ! -d "${dir}/${prog}" ]; then
@@ -41,7 +69,7 @@ else
   done
 fi
 if [ -z "${real}" ]; then
-  echo "safe: ${prog} is not an executable outside ${self_dir}" >&2
+  echo "safe: ${prog} is not an executable outside ${self_dir}, or not in a directory that safe trusts" >&2
   exit 127
 fi
 
@@ -89,13 +117,16 @@ if [ -n "${AGENT_SANDBOX:-}" ]; then
   if probe=$(mktemp "${HOME}/.safe-probe.XXXXXX" 2>/dev/null); then
     rm -f "${probe}"
   else
-    exec "${real}" "${agent_args[@]}" "$@"
+    PATH=${user_path} exec "${real}" "${agent_args[@]}" "$@"
   fi
 fi
 
 # Rex may start the shell without the prompt hook that loads project env (NONO_* from mise).
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise hook-env -q -s bash)"
+if mise=$(command -v mise); then
+  PATH=${user_path}
+  eval "$("${mise}" hook-env -q -s bash)"
+  user_path=${PATH}
+  PATH=$(trusted_path)
 fi
 
 cwd=$(pwd -P)
@@ -291,4 +322,5 @@ if [ "${mode}" = run ] && [ "${name}" = claude ] && [ -d "${XDG_RUNTIME_DIR:-}" 
   mkdir -m 700 "${XDG_RUNTIME_DIR}/cc-socks" 2>/dev/null || true
 fi
 
-exec env "${nono_env[@]}" nono "${mode}" "${args[@]}" -- "${real}" "${agent_args[@]}" "$@"
+exec env "${nono_env[@]}" nono "${mode}" "${args[@]}" \
+  -- /usr/bin/env "PATH=${user_path}" "${real}" "${agent_args[@]}" "$@"
