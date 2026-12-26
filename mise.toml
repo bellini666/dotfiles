@@ -104,7 +104,7 @@ skillshare hooks sync --trust -g
 if command -v rex >/dev/null; then
   rex skill setup
   if [ -d "$HOME/dev/sc/.claude" ]; then
-    CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude
+    CLAUDE_CONFIG_DIR="$HOME/dev/sc/.claude" rex skill setup --agent claude --session-naming=false
   fi
 fi
 # --fetch-only: skillshare installs the packs' plugins, so nono must not wire them in too.

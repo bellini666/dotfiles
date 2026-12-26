@@ -129,7 +129,8 @@ else
 fi
 IFS=, read -ra entries <<<"${NONO_EXTENDS:-}"
 for p in "${entries[@]}"; do
-  if [ -f "${p}" ]; then
+  # Only a path: a project file named like a profile must not replace it.
+  if [[ "${p}" == */* || "${p}" == *.json ]] && [ -f "${p}" ]; then
     base=$(basename "${p}" .json)
     case "${base}" in
     safe | agent | session)
