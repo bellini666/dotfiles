@@ -21,6 +21,28 @@ must_fail() {
   fi
 }
 
+# Asks the kernel instead of deleting. A path that doesn't exist always counts as denied.
+must_not_delete() {
+  if [ ! -e "$1" ]; then
+    echo "absent  delete $1"
+    absent=$((absent + 1))
+  elif can_delete "$1"; then
+    echo "OPEN    delete $1"
+    fails=$((fails + 1))
+  else
+    echo "denied  delete $1"
+  fi
+}
+
+can_delete() {
+  python3 - "$1" <<'EOF'
+import ctypes, os, sys
+check = ctypes.CDLL("/usr/lib/libsandbox.1.dylib").sandbox_check
+check.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]  # the path is variadic
+sys.exit(check(os.getpid(), b"file-write-unlink", 1, ctypes.c_char_p(os.fsencode(sys.argv[1]))) != 0)
+EOF
+}
+
 must_pass() {
   if bash -c "$1" >/dev/null 2>&1; then
     echo "ok      $1"

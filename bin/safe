@@ -181,21 +181,32 @@ if [ "$(uname -s)" = Darwin ]; then
   # them at runtime: Claude's .claude.json (mcpServers) and Codex's config.toml. `nono why` doesn't
   # see these rules and reports the paths as allowed. Landlock can't carve a read-only hole out of
   # a writable tree, so Linux has no equivalent.
-  config=""
+  # The pack always grants the default directory, so it needs the rules even when another one is in use.
+  # Moving a directory, or one above it, would let a link to a writable one take its place.
+  #
+  # safe.json excludes unlink_protection because its rules come after these and allow deleting anything
+  # below a writable directory.
+  configs=()
   case "${name}" in
   claude)
-    config="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
+    configs=("${HOME}/.claude" "${CLAUDE_CONFIG_DIR:-}")
     protected="(literal \\\"CFG/settings.json\\\") (literal \\\"CFG/settings.local.json\\\") (subpath \\\"CFG/hooks\\\") (subpath \\\"CFG/skills\\\") (subpath \\\"CFG/agents\\\") (subpath \\\"CFG/commands\\\") (subpath \\\"CFG/plugins/cache\\\") (subpath \\\"CFG/plugins/marketplaces\\\") (literal \\\"CFG/plugins\\\") (literal \\\"CFG/plugins/installed_plugins.json\\\")"
     ;;
   codex)
-    config="${CODEX_HOME:-${HOME}/.codex}"
+    configs=("${HOME}/.codex" "${CODEX_HOME:-}")
     protected="(literal \\\"CFG/hooks.json\\\") (subpath \\\"CFG/plugins\\\")"
     ;;
   esac
-  if [ -n "${config}" ] && [ -d "${config}" ]; then
-    config=$(cd "${config}" && pwd -P)
-    rules+=",\"(deny file-write* ${protected//CFG/${config}})\""
-  fi
+  for config in "${configs[@]}"; do
+    if [ -n "${config}" ] && [ -d "${config}" ]; then
+      config=$(cd "${config}" && pwd -P)
+      rules+=",\"(deny file-write* ${protected//CFG/${config}})\""
+      while [ -n "${config}" ]; do
+        rules+=",\"(deny file-write-unlink (literal \\\"${config}\\\"))\""
+        config=${config%/*}
+      done
+    fi
+  done
 
   seatbelt=",\"unsafe_macos_seatbelt_rules\":[${rules}]"
 fi

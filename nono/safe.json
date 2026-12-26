@@ -13,11 +13,11 @@
       "rust_runtime",
       "nix_runtime",
       "git_config",
-      "unlink_protection",
       { "name": "user_caches_macos", "when": "macos" },
       { "name": "user_caches_linux", "when": "linux" },
       { "name": "linux_sysfs_read", "when": "linux" }
-    ]
+    ],
+    "exclude": ["unlink_protection"]
   },
   "security": {
     "ipc_mode": "full"

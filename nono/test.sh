@@ -46,6 +46,21 @@ if ${macos}; then
       must_fail "touch '${p}' && rm '${p}'"
     fi
   done
+
+  probe=$(mktemp)
+  if ! can_delete "${probe}"; then
+    echo "BROKEN  the delete check says a file in TMPDIR can't be deleted"
+    fails=$((fails + 1))
+  fi
+  rm "${probe}"
+  for config in "${HOME}/.claude" "${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"; do
+    for f in "" /settings.json /hooks /skills /agents /plugins /plugins/cache /plugins/installed_plugins.json; do
+      must_not_delete "${config}${f}"
+    done
+  done
+  for p in "${HOME}/.local/bin/claude" "${HOME}/.zshrc" "${HOME}/.config/nono/profiles/safe.json"; do
+    must_not_delete "${p}"
+  done
 else
   must_fail "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"XDG_RUNTIME_DIR\"] + \"/bus\")'"
 fi
