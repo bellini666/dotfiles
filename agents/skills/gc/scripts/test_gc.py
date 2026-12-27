@@ -120,6 +120,42 @@ def test_closed_session_keeps_its_untouched_files_for_15_days_after_its_last_use
     assert sorted(p.name for p in (home.old / "-p").iterdir()) == ["1", "3"]
 
 
+def test_idle_session_loses_only_its_rebuildable_directories_after_3_days(home: Home) -> None:
+    rebuildable = {"node_modules": "x", "venv": "pyvenv.cfg", "target": "CACHEDIR.TAG"}
+    kept = {"project": "pyvenv.cfg", "repo": "CACHEDIR.TAG"}
+    pads = {}
+    for number, (name, age) in enumerate({"idle": 4, "recent": 2, "used": 4, "open": 4}.items()):
+        pads[name] = home.scratchpad(home.new, f"{number:012}", age)
+        for directory, marker in {**rebuildable, **kept}.items():
+            path = pads[name] / "scratchpad" / directory
+            path.mkdir()
+            (path / marker).touch()
+        (pads[name] / "scratchpad/project/work.py").touch()
+        home.git("init", "-q", pads[name] / "scratchpad/repo")
+        home.age(pads[name], age)
+    home.session("used", DEAD_PID, f"Scratchpad directory: {pads['used']}/scratchpad", used=2)
+    home.session("open", os.getpid(), f"Scratchpad directory: {pads['open']}/scratchpad", used=4)
+
+    home.run("scan")
+    assert (pads["idle"] / "scratchpad/venv").exists()
+    home.run("clean")
+
+    assert {p.name for p in (pads["idle"] / "scratchpad").iterdir()} == {"deep", *kept}
+    for name in ("recent", "used", "open"):
+        assert {p.name for p in (pads[name] / "scratchpad").iterdir()} == {"deep", *kept, *rebuildable}, name
+
+
+def test_clearing_rebuildable_directories_does_not_restart_the_15_days(home: Home) -> None:
+    pad = home.scratchpad(home.new, "000000000001", 4)
+    (pad / "scratchpad/node_modules").mkdir()
+    home.age(pad, 4)
+
+    home.run("clean")
+
+    assert not (pad / "scratchpad/node_modules").exists()
+    assert (pad / "scratchpad").stat().st_mtime < NOW - 3 * DAY
+
+
 def test_unreadable_transcripts_delete_nothing(home: Home) -> None:
     pad = home.scratchpad(home.old, "000000000001", 30)
     project = home.path / ".claude/projects/-p"
@@ -508,8 +544,9 @@ def test_evidence_reports_only_the_last_30_days(home: Home) -> None:
     logs.mkdir()
     for age, rule in ((1, "new-rule"), (40, "old-rule")):
         day = time.strftime("%Y-%m-%d", time.gmtime(NOW - age * DAY))
-        event = json.dumps({"id": "prose-lint", "findings": [{"rule": rule}, {"rule": rule}]})
-        (logs / f"{day}.jsonl").write_text(event + "\n", encoding="utf-8")
+        event = {"id": "prose-lint", "session_id": "1", "findings": [{"rule": rule}, {"rule": rule}]}
+        self_check = {"id": "prose-lint", "session_id": None, "findings": [{"rule": "self-check"}]}
+        (logs / f"{day}.jsonl").write_text(f"{json.dumps(event)}\n{json.dumps(self_check)}\n", encoding="utf-8")
     prompts = [
         {"display": text, "timestamp": (NOW - age * DAY) * 1000, "project": "/dev/app"}
         for age, text in ((1, "new prompt"), (40, "old prompt"))
@@ -524,7 +561,8 @@ def test_evidence_reports_only_the_last_30_days(home: Home) -> None:
 
     output = home.run("evidence")
 
-    assert "2 prose-lint new-rule" in output
+    assert "\n1 prose-lint new-rule\n" in output
+    assert "self-check" not in output
     assert "old-rule" not in output
     assert "\nused: 4, " in output
     assert "\nunused: 0, never" in output

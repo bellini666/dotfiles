@@ -11,6 +11,8 @@ An entry is stale 15 days after its files last changed and, when it belongs to a
 used. A session is matched to its scratchpad by the path in its transcript. Entries of open sessions are always kept.
 Loose temp files don't record an owner, so they are also kept when they changed after the oldest open session started.
 Stale entries are deleted, unless a git checkout in them holds work that may exist nowhere else.
+
+A session's entry idle for 3 days loses its rebuildable directories first: virtualenvs, node_modules and tagged caches.
 """
 
 import argparse
@@ -26,7 +28,7 @@ import time
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
@@ -39,6 +41,10 @@ OLD_ROOT = HOME / f".claude/tmp/claude-{os.getuid()}"
 NEW_ROOT = HOME / f".cache/claude/claude-{os.getuid()}"
 ROOTS = (OLD_ROOT, NEW_ROOT)
 STALE_AGE = 15 * DAY
+REBUILDABLE_AGE = 3 * DAY
+CACHE_TAG = "CACHEDIR.TAG"
+# A virtualenv created inside a project directory has other names next to these, and is kept.
+VENV_NAMES = {"bin", "etc", "include", "lib", "lib64", "share", "pyvenv.cfg", ".gitignore", ".lock", CACHE_TAG}
 # Claude Code's own directories, shared by the sessions that use the root.
 SHARED = {"bash-edit-diff", "bundled-skills"}
 # Large by nature and managed by Claude Code or by `clean`.
@@ -77,6 +83,7 @@ class Tree:
     size: int = 0
     newest: float = 0
     repos: list[Path] = field(default_factory=list)
+    rebuildable: dict[Path, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +92,7 @@ class Result:
     state: State
     size: int = 0
     notes: tuple[str, ...] = ()
+    rebuildable: dict[Path, int] = field(default_factory=dict)
     error: str | None = None
 
 
@@ -129,13 +137,13 @@ def scratchpad_ids(transcript: Path) -> frozenset[str]:
     return transcripts[key]
 
 
-def recently_used() -> frozenset[str]:
-    """Return the session and scratchpad ids of the sessions used within the age limit, in every Claude home.
+def recently_used() -> dict[str, float]:
+    """Return when each session and scratchpad id was last used, for sessions within the age limit in every Claude home.
 
     A denied read raises, because skipping the transcript would make its session look unused.
     """
     cutoff = time.time() - STALE_AGE
-    ids: set[str] = set()
+    used: dict[str, float] = {}
     for config in CONFIGS:
         try:
             projects = [e.path for e in os.scandir(config / "projects") if e.is_dir()]
@@ -143,10 +151,11 @@ def recently_used() -> frozenset[str]:
             continue
         for project in projects:
             for file in os.scandir(project):
-                if file.name.endswith(".jsonl") and file.stat().st_mtime >= cutoff:
+                if file.name.endswith(".jsonl") and (last := file.stat().st_mtime) >= cutoff:
                     transcript = Path(file.path)
-                    ids |= {transcript.stem} | scratchpad_ids(transcript)
-    return frozenset(ids)
+                    for name in {transcript.stem} | scratchpad_ids(transcript):
+                        used[name] = max(last, used.get(name, 0))
+    return used
 
 
 def open_sessions() -> list[Session]:
@@ -214,13 +223,21 @@ def in_use(entry: Entry, sessions: list[Session]) -> bool:
     )
 
 
-def is_recent(entry: Entry, newest: float, sessions: list[Session], used: frozenset[str]) -> bool:
-    cutoff = time.time() - STALE_AGE
+def is_recent(
+    entry: Entry, newest: float, sessions: list[Session], used: dict[str, float], age: float = STALE_AGE
+) -> bool:
+    cutoff = time.time() - age
     if entry.kind == "loose":
         cutoff = min([cutoff, *(s.started for s in sessions)])
-    elif entry.path.name in used:
-        return True
+    else:
+        newest = max(newest, used.get(entry.path.name, 0))
     return newest >= cutoff
+
+
+def is_rebuildable(directory: Path, names: set[str]) -> bool:
+    if "pyvenv.cfg" in names:
+        return names <= VENV_NAMES
+    return directory.name == "node_modules" or CACHE_TAG in names
 
 
 def measure(path: Path) -> Tree:
@@ -233,9 +250,10 @@ def measure(path: Path) -> Tree:
     if path.is_symlink() or not path.is_dir():
         return tree
 
-    stack = [(str(path), False, False)]
+    top = {path, path / "scratchpad"}
+    stack: list[tuple[str, bool, bool, Path | None]] = [(str(path), False, False, None)]
     while stack:
-        directory, in_git, in_dependencies = stack.pop()
+        directory, in_git, in_dependencies, rebuildable = stack.pop()
         try:
             children = list(os.scandir(directory))
         except FileNotFoundError:
@@ -244,6 +262,10 @@ def measure(path: Path) -> Tree:
         bare = not in_git and {"HEAD", "objects", "refs"} <= names
         if (bare or ".git" in names) and not in_dependencies:
             tree.repos.append(Path(directory))
+        current = Path(directory)
+        if rebuildable is None and not in_git and current not in top and is_rebuildable(current, names):
+            rebuildable = current
+            tree.rebuildable[current] = 0
         for child in children:
             child_in_git = in_git or child.name == ".git"
             try:
@@ -251,10 +273,15 @@ def measure(path: Path) -> Tree:
             except FileNotFoundError:
                 continue
             tree.size += stat.st_blocks * 512
+            if rebuildable is not None:
+                tree.rebuildable[rebuildable] += stat.st_blocks * 512
             if not child_in_git:
                 tree.newest = max(tree.newest, stat.st_mtime)
             if child.is_dir(follow_symlinks=False):
-                stack.append((child.path, child_in_git, in_dependencies or child.name in {"node_modules", ".venv"}))
+                dependencies = in_dependencies or child.name in {"node_modules", ".venv"}
+                stack.append((child.path, child_in_git, dependencies, rebuildable))
+    for directory in [d for d in tree.rebuildable if any(r.is_relative_to(d) for r in tree.repos)]:
+        del tree.rebuildable[directory]
     return tree
 
 
@@ -272,7 +299,7 @@ def git(repo: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def classify(entry: Entry, sessions: list[Session], used: frozenset[str]) -> Result:
+def classify(entry: Entry, sessions: list[Session], used: dict[str, float]) -> Result:
     if entry.error is not None:
         return Result(entry, "recent", error=entry.error)
 
@@ -283,7 +310,8 @@ def classify(entry: Entry, sessions: list[Session], used: frozenset[str]) -> Res
     except OSError as e:
         return Result(entry, "recent", error=str(e))
     if is_recent(entry, tree.newest, sessions, used):
-        return Result(entry, "recent", tree.size)
+        idle = entry.kind != "loose" and not is_recent(entry, tree.newest, sessions, used, REBUILDABLE_AGE)
+        return Result(entry, "recent", tree.size, rebuildable=tree.rebuildable if idle else {})
 
     notes = []
     for repo in tree.repos:
@@ -349,20 +377,27 @@ def remove(path: Path) -> None:
     shutil.rmtree(path, onexc=make_writable)
 
 
-def clean_entry(entry: Entry, sessions: list[Session], used: frozenset[str]) -> Result:
+def clean_entry(entry: Entry, sessions: list[Session], used: dict[str, float]) -> Result:
     result = classify(entry, sessions, used)
-    if result.state != "stale":
+    if result.state != "stale" and not result.rebuildable:
         return result
     try:
         # Classifying a large tree takes a while, and a session may have been resumed or written to it since.
         sessions = open_sessions()
         if in_use(entry, sessions):
             return Result(entry, "open")
-        if is_recent(entry, measure(entry.path).newest, sessions, used):
+        age = STALE_AGE if result.state == "stale" else REBUILDABLE_AGE
+        if is_recent(entry, measure(entry.path).newest, sessions, used, age):
             return Result(entry, "recent", result.size)
-        remove(entry.path)
+        if result.state == "stale":
+            remove(entry.path)
+        for directory in result.rebuildable:
+            # Deleting a child updates the parent's time, which would restart the entry's 15 days.
+            parent = directory.parent.stat()
+            remove(directory)
+            os.utime(directory.parent, ns=(parent.st_atime_ns, parent.st_mtime_ns))
     except (OSError, ValueError) as e:
-        return Result(entry, "stale", result.size, error=str(e))
+        return replace(result, error=str(e))
     return result
 
 
@@ -413,6 +448,10 @@ def sweep(*, delete: bool) -> None:
                 print(f"  {label}: {len(group)}{size}")
                 for r in sorted(group, key=lambda r: -r.size)[:3] if state != "open" else []:
                     print(f"    {human(r.size)} {r.entry.path}")
+        cleared = [size for r in results if r.entry.root == root and r.error is None for size in r.rebuildable.values()]
+        if cleared:
+            label = "deleted" if delete else "would delete"
+            print(f"  {label} inside kept entries, rebuildable: {len(cleared)}, {human(sum(cleared))}")
 
     print("\nAsk first:")
     for r in sorted((r for r in results if r.state == "unsaved"), key=lambda r: -r.size):
@@ -507,7 +546,10 @@ def evidence() -> None:
             continue
         for line in log.read_text(encoding="utf-8").splitlines():
             event = json.loads(line)
-            rules = [f["rule"] for f in event.get("findings", [])] or [""]
+            # The hooks' self-checks log blocks without a session.
+            if not event.get("session_id"):
+                continue
+            rules = {f["rule"] for f in event.get("findings", [])} or {""}
             blocks.update(f"{event.get('id')} {rule}".strip() for rule in rules)
     print(f"# Hook blocks, last {EVIDENCE_DAYS} days")
     for name, count in blocks.most_common():
