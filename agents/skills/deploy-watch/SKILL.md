@@ -1,6 +1,6 @@
 ---
 name: deploy-watch
-description: Use when the user asks to watch a merged PR or MR's production rollout, check whether a deploy is healthy, or monitor a service after merge. Reports early, then only on change.
+description: Use when the user asks to watch a merged PR or MR's production rollout, check whether a deploy is healthy, or monitor a service after merge. Also use when the user says they merged, are merging or deployed something and asks to "keep an eye" on it. Reports early, then only on change.
 argument-hint: <service or PR/MR link> [minutes available]
 ---
 
