@@ -22,11 +22,7 @@ By default it only reports: change nothing, not even a confirmed BLOCKER. With `
    | B        | `opus`             | `blast-radius.md` | no     |
    | C        | `sonnet` or `opus` | `simplicity.md`   | yes    |
 
-   - C runs on `opus` when any of these is true, otherwise on `sonnet`:
-     - the diff changes or deletes existing tests;
-     - the change is a bug fix;
-     - the diff adds a dependency, a module or a base class;
-     - the diff has more than ~500 changed lines.
+   - C runs on `opus` when the diff changes or deletes existing tests or the change is a bug fix, otherwise on `sonnet`.
    - Under ~50 changed lines, spawn two instead: one `opus` agent with the A and B checklists and the intent, and one agent for C.
    - Always pass the model, because the default for subagents may be a weaker one.
    - Reviewers start without CLAUDE.md, skills or MCP tools. Each prompt tells the agent to read these absolute paths in full and follow them: `references/shared.md` and its checklist, both in this skill's base directory, the scratchpad file, and the writing-tests `SKILL.md` when the diff touches tests. It also names the repo root and a scratch directory.

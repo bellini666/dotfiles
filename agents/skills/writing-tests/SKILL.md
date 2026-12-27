@@ -39,8 +39,8 @@ Then decide for each function in the diff:
 
 The project's existing style beats any default here. Spend two minutes on it:
 
-1. Find the test directory and read two or three test files near the code you're covering: function vs class style, fixture vs setup, assertion style, naming.
-2. Read every `conftest.py` on the path and the test helpers. The fixture or factory you need probably exists.
+1. Find the test directory and read the test file nearest the code you're covering: function vs class style, fixture vs setup, assertion style, naming. Read a second only if the style is still unclear.
+2. Read the nearest `conftest.py`, then search the others on the path and the test helpers for fixture and factory names. The fixture or factory you need probably exists.
 3. Read the runner config (`pyproject.toml`, `pytest.ini`, `setup.cfg`, `jest.config.*`) for markers, plugins and flags such as `--reuse-db`.
 4. Add to the existing test file for that module before creating a new one.
 

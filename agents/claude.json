@@ -33,7 +33,9 @@
     "anthropic-skills:computer-use": "off",
     "anthropic-skills:docs": "off",
     "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
     "anthropic-skills:iphone-widget-builder": "off",
+    "anthropic-skills:pdf": "off",
     "anthropic-skills:pptx": "off",
     "anthropic-skills:xlsx": "off"
   }
