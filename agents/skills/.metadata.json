@@ -31,16 +31,16 @@
       }
     },
     "humanizer": {
-      "source": "github.com/blader/humanizer/skills/humanizer",
+      "source": "https://github.com/blader/humanizer.git/skills/humanizer",
       "type": "github-subdir",
-      "installed_at": "2026-12-21T13:25:41.9881+01:00",
+      "installed_at": "2026-12-30T17:02:43.024403+01:00",
       "repo_url": "https://github.com/blader/humanizer.git",
       "subdir": "skills/humanizer",
-      "version": "772ddef",
-      "tree_hash": "8019cc2b931a53040910a4d8a725912091e6da0e",
-      "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+      "version": "4440bf2",
+      "tree_hash": "17c770d62643337944ecac1fa76ebdff6e75dfdc",
+      "commit": "4440bf266fc1958ed52729e830c0c9139f6dbfc3",
       "file_hashes": {
-        "SKILL.md": "sha256:c9eeeb780531b412312b4649be974920306daa8676568e1be7ba7fddf33cb5d5"
+        "SKILL.md": "sha256:9810c9786a8f326ea6808ff0340b5df9136aa4e22743483ee15291aed8cafbe6"
       }
     }
   },
