@@ -9,7 +9,7 @@ It blocks:
 - git commands that lose work: clean, reset --hard, discarding the tree, dropping stashes, forced worktree removal
   outside a session scratchpad, pruning history
 - force pushes to main/master, to every branch or without a named branch, and deleting main/master
-- staging everything and skipping git hooks
+- staging everything outside a throwaway repo in a session scratchpad, and skipping git hooks
 - deleting repos, releases or API resources with gh and glab, and merging past branch protection
 
 Commands inside script files and aliases are not seen. Blocked commands are logged to ~/.claude/hooks-logs/.
@@ -310,9 +310,29 @@ def hooks_bypass(c: Command) -> bool:
     )
 
 
+def in_scratchpad(path: str) -> bool:
+    """Tell whether a literal absolute path is inside a session scratchpad."""
+    sessions = (Path.home() / f".cache/claude/claude-{os.getuid()}/s").resolve()
+    inside = re.compile(rf"{re.escape(str(sessions))}/[^/]+/scratchpad/.+", re.DOTALL)
+    return (
+        path.startswith("/") and not SHELL_EXPANSION.search(path) and bool(inside.fullmatch(str(Path(path).resolve())))
+    )
+
+
+def in_throwaway_repo(c: Command) -> bool:
+    """Tell whether `c` is `git -C <path> add` or `commit` in a repo that lives in a session scratchpad."""
+    match c.words:
+        case ["git", "-C", path, "add" | "commit", *_] if in_scratchpad(path):
+            repo = Path(path).resolve()
+            # In a linked worktree .git is a file, and the commits go to a branch of the real repo.
+            return not any((d / ".git").is_file() for d in (repo, *repo.parents))
+        case _:
+            return False
+
+
 def add_all(c: Command) -> bool:
     args = git_args(c, "add")
-    if args is None or "-N" in args or "--intent-to-add" in args:
+    if args is None or "-N" in args or "--intent-to-add" in args or in_throwaway_repo(c):
         return False
     paths = operands(args)
     return any(p in WHOLE_TREE for p in paths) or (any(ADD_ALL.fullmatch(a) for a in args) and not paths)
@@ -329,15 +349,8 @@ def worktree_force(c: Command) -> bool:
     if args[:1] != ["remove"] or not any(a == "--force" or SHORT_FORCE.fullmatch(a) for a in args):
         return False
 
-    sessions = (Path.home() / f".cache/claude/claude-{os.getuid()}/s").resolve()
-    inside_scratchpad = re.compile(rf"{re.escape(str(sessions))}/[^/]+/scratchpad/.+", re.DOTALL)
     paths = operands(args[1:])
-    return not paths or any(
-        not path.startswith("/")
-        or SHELL_EXPANSION.search(path)
-        or not inside_scratchpad.fullmatch(str(Path(path).resolve()))
-        for path in paths
-    )
+    return not paths or not all(in_scratchpad(path) for path in paths)
 
 
 def forge_delete(c: Command) -> bool:
@@ -412,11 +425,17 @@ PATTERNS = [
     Pattern("git-prune-history", "deletes the history that recovers lost commits", prune_history),
     Pattern("git-no-verify", "skipping git hooks (fix the hook failure instead)", no_verify),
     Pattern("git-hooks-bypass", "disabling git hooks (fix the hook failure instead)", hooks_bypass),
-    Pattern("git-add-all", "git add -A/-u/. stages files you did not touch (stage by path)", add_all),
+    Pattern(
+        "git-add-all",
+        "git add -A/-u/. stages files you did not touch (stage by path; in a throwaway scratchpad repo, use"
+        " git -C <literal absolute path> add .)",
+        add_all,
+    ),
     Pattern(
         "git-commit-all",
-        "git commit -a stages files you did not touch (stage by path)",
-        lambda c: commit_flag(git_args(c, "commit") or [], "--all", "a"),
+        "git commit -a stages files you did not touch (stage by path; in a throwaway scratchpad repo, use"
+        " git -C <literal absolute path> commit -a)",
+        lambda c: commit_flag(git_args(c, "commit") or [], "--all", "a") and not in_throwaway_repo(c),
     ),
     Pattern("forge-delete", "deletes a remote resource or merges past branch protection", forge_delete),
     Pattern(

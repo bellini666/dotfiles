@@ -15,6 +15,8 @@ REPO_WORKTREE = HOME / "dev/repo/.claude/worktrees/alerts"
 SCRATCHPAD.mkdir(parents=True)
 REPO_WORKTREE.mkdir(parents=True)
 (SCRATCHPAD / "link1").symlink_to(REPO_WORKTREE)
+(SCRATCHPAD / "linked/src").mkdir(parents=True)
+(SCRATCHPAD / "linked/.git").write_text("gitdir: /repo/.git/worktrees/linked\n")
 # The hook inherits this directory, so a relative path here points inside the scratchpad.
 os.chdir(SCRATCHPAD)
 
@@ -213,6 +215,15 @@ COMMANDS = [
     ("git add -Av", True),
     ("git add -u", True),
     ("git add --update", True),
+    (f"git -C {HOME}/dev/repo add .", True),
+    (f"git -C {SCRATCHPAD}/link1 add .", True),
+    (f'git -C "{SCRATCHPAD}/$X" add .', True),
+    (f"git -C {SCRATCHPAD}/base -C {HOME}/dev/repo add .", True),
+    (f"git -C {SCRATCHPAD}/linked add .", True),
+    (f"git -C {SCRATCHPAD}/linked/src add -A", True),
+    (f"git -C {SCRATCHPAD}/linked commit -am x", True),
+    (f"git -C {HOME}/dev/repo commit -am x", True),
+    (f"git -C {SCRATCHPAD}/base commit -anm x", True),
     ("git add -A 2>/dev/null", True),
     ("git commit -a -m x", True),
     ("git commit -am x", True),
@@ -239,6 +250,7 @@ COMMANDS = [
     ("git stash list", False),
     ("git worktree remove ../wt", False),
     (f"git worktree remove --force {SCRATCHPAD}/base", False),
+    (f"git worktree remove --force {SCRATCHPAD}/linked", False),
     (f"git worktree remove --force {SCRATCHPAD}/base>/dev/null", False),
     (f"git worktree remove --force {SCRATCHPAD}/base1>&2", False),
     (f'git -C {HOME}/dev/repo worktree remove -f "{SCRATCHPAD}/base" 2>/dev/null', False),
@@ -281,6 +293,9 @@ COMMANDS = [
     ("git restore -S .", False),
     ("git restore src/app.py", False),
     ("git add -u src/", False),
+    (f"git -C {SCRATCHPAD}/base add .", False),
+    (f"git -C {SCRATCHPAD}/base add -A 2>/dev/null", False),
+    (f"git -C {SCRATCHPAD}/base commit -qam x", False),
     ("git add '*.py'", False),
     ('git commit -m "add -a flag"', False),
     ("git commit --amend -m x", False),

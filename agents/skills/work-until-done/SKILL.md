@@ -13,7 +13,7 @@ The plan is what the arguments point to, otherwise the one agreed in this sessio
 
 ## Approval
 
-Invoking this skill approves the edits the plan needs, the commits, the pushes to the PR's branch, opening the PR, setting its dependency on another PR, and the fixes from `selfreview --resolve` and CI.
+Invoking this skill approves the edits the plan needs, the commits, the pushes to the PR's branch, opening the PR, setting its dependency on another PR, the fixes from `selfreview --resolve` and CI, and removing the worktrees this run created.
 
 It does not approve merging, force-pushing, marking a draft as ready, other remote writes, global installs, or anything destructive. When the plan needs one of those, finish everything that doesn't depend on it and list it in the summary.
 
@@ -61,6 +61,8 @@ Update the PR description if the fixes changed what it says.
 
 ### 5. Summary
 
+First `cd` to the main checkout and remove the worktrees this run created with `git worktree remove <absolute path>`, without `--force`. Keep one whose `git status --short --ignored` shows more than caches and dependencies, because git deletes ignored files without a warning. Don't ask about the scratchpad: `/gc` clears it.
+
 Report concisely, leaving out sections that are empty:
 
 1. **PR**: the link, whether it is a draft, and the CI status. If CI isn't green, the failing job and why.
@@ -68,4 +70,4 @@ Report concisely, leaving out sections that are empty:
 3. **Deviations from the plan**: what changed and why, including items that are blocked or not done.
 4. **Decisions for you**: numbered. Each says what was chosen for now, the alternative, and what changing it involves. Include the review findings left open.
 5. **Next steps**: what remains after this PR, most important first.
-6. **Leftovers**: worktrees and large temp directories this run created, by path, with an offer to delete them. Don't delete them before the user answers, because the approval prompt would hold back this summary.
+6. **Leftovers**: worktrees that were kept or that git refused to remove, by path.

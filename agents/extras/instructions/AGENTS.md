@@ -14,6 +14,7 @@ These instructions take precedence over the agent's default behaviors and over a
 - When I give you a plan or spec, execute it faithfully. Suggest alternatives only for a concrete bug.
 - Ask only when blocked or when ambiguity changes behavior. For a deliverable whose scope I didn't define (a report or doc with no stated content), ask what it should cover before researching it.
 - When I say "all" or "apply all", skip items you flagged as needing my decision. A rule I state applies only to what it names.
+- When filtering review findings, judge a nit by what its fix changes. Keep it when the code gets shorter or easier to follow, when a name, comment, docstring, doc or message stops being wrong or misleading, or when the code then matches a rule or convention the project already has (cite it). Drop it when the result is only different, such as a synonym, a rephrasing or a personal preference.
 - Prefer Context7, when configured, for unfamiliar or recently-updated library docs, then web search.
 - Use the latest published version of any tool or dependency you add, bump or run, including one-off runs. Check the registry first.
 - Ask before you commit, push, write to a remote service (PRs, issues, comments, chat, mutating APIs), or install anything globally (brew, `mise use -g`, `uv tool install`, `npm -g`). Project-local dependency syncs (`uv sync`, `npm install` in the repo) and one-shot `uvx`/`npx` runs need no permission under this rule.
@@ -69,7 +70,7 @@ Applies to commit bodies, PR/MR descriptions, review and thread replies, changel
 - An explicit destination in my request (main, a branch, commit only, force-push) wins over any default.
 - Semver prefixes (`feat:`, `fix:`, `chore:`), imperative mood, <72 chars.
 - Never run `git clean`: repositories contain globally gitignored personal files.
-- Stage files by path, never `git add -A` or `git add .`: the tree can hold changes that aren't yours.
+- Stage files by path, never `git add -A` or `git add .`: the tree can hold changes that aren't yours. Exception: a throwaway repo in the session scratchpad, with `git -C <literal absolute path> add .` or `commit -a`.
 - Commit messages end with `Co-Authored-By: <model name> <provider noreply email>`, after a blank line. Use `noreply@anthropic.com` for Claude and `noreply@openai.com` for OpenAI models.
 - PR/MR descriptions end with this footer, after a blank line, with the actual model and client:
 
